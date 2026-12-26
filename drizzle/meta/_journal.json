@@ -15,6 +15,20 @@
       "when": 1798304248728,
       "tag": "0001_las_facitregel",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798306433119,
+      "tag": "0002_loften",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798306433748,
+      "tag": "0003_las_loften",
+      "breakpoints": true
     }
   ]
 }

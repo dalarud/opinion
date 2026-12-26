@@ -35,13 +35,13 @@ export function Kryss({ rad, ritas = false }: { rad: number; ritas?: boolean }) 
   );
 }
 
-const RATT = [
+export const RATT = [
   streck(4.4, "M12 5 C11 17 9 29 5 43", "M3 11 C12 1 33 0 32 12 C31 21 19 24 9 24 C20 26 30 34 45 41"),
   streck(4.4, "M11 6 C11 18 8 30 6 42", "M4 9 C15 0 34 3 31 14 C29 22 18 23 9 23 C19 27 29 35 42 43"),
   streck(4.4, "M13 4 C11 16 10 28 7 43", "M2 12 C10 2 31 -1 33 10 C34 20 20 24 10 25 C21 26 33 33 47 38"),
 ];
 
-/** Lärarens R. Tre varianter, så att marginalen ser skriven ut och inte stämplad. */
+/** Facits R. Tre varianter, så att marginalen ser skriven ut och inte stämplad. */
 export function R({ rad }: { rad: number }) {
   return (
     <svg className="rod-linje r" viewBox="0 0 48 48" aria-hidden="true">
@@ -78,8 +78,8 @@ const TECKEN: Record<string, Streck[]> = {
   v: streck(3, "M2 16 C4 21 6 26 8 30 C10 25 13 19 18 13"),
 };
 
-/** Poängen i rött, inringad som ett provbetyg. */
-export function Provbetyg({ ratt, av }: { ratt: number; av: number }) {
+/** Poängens siffror och ringen runt dem. Används både på sidan och i delningsbilden. */
+export function betygsform({ ratt, av }: { ratt: number; av: number }) {
   const linjer: { s: Streck; x: number; y: number }[] = [];
   let x = 20;
   for (const [i, t] of [...`${ratt} av ${av}`].entries()) {
@@ -89,6 +89,12 @@ export function Provbetyg({ ratt, av }: { ratt: number; av: number }) {
   }
   const b = x + 16;
   const ring = streck(3.4, `M${b * 0.68} 6 C${b * 0.36} -3 5 9 3 36 C1 59 ${b * 0.25} 72 ${b * 0.55} 69 C${b * 0.84} 67 ${b} 52 ${b - 3} 31 C${b - 7} 9 ${b * 0.66} 1 ${b * 0.34} 10`)[0]!;
+  return { linjer, ring, b };
+}
+
+/** Poängen i rött, inringad. */
+export function Betyg(poang: { ratt: number; av: number }) {
+  const { linjer, ring, b } = betygsform(poang);
   return (
     <svg className="rod-linje betyg" viewBox={`0 0 ${b} 74`} style={{ aspectRatio: `${b} / 74` }} aria-hidden="true">
       {linjer.map(({ s, x: dx, y }, i) => <Linje key={i} s={s} nr={i} flytt={`translate(${dx} ${y})`} />)}
@@ -98,7 +104,7 @@ export function Provbetyg({ ratt, av }: { ratt: number; av: number }) {
 }
 
 /** Rött penndrag under ordmärket. */
-const DRAG = streck(3.2, "M2 6 C22 2 46 3 66 4 C74 4 80 3 88 1")[0]!;
+export const DRAG = streck(3.2, "M2 6 C22 2 46 3 66 4 C74 4 80 3 88 1")[0]!;
 export function Understrykning() {
   return <svg viewBox="0 0 90 9" aria-hidden="true"><path d={DRAG.form} /></svg>;
 }

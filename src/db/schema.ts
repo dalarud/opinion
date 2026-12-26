@@ -1,10 +1,12 @@
-import { boolean, foreignKey, integer, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid, check } from "drizzle-orm/pg-core";
+import { boolean, date, foreignKey, integer, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid, check } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
 export const valEnum = pgEnum("val", ["1", "X", "2"]);
 export const villEnum = pgEnum("vill", ["ja", "nej", "vet_inte"]);
 export const kupongstatus = pgEnum("kupongstatus", ["utkast", "publicerad"]);
 export const amne = pgEnum("amne", ["El", "Politik", "Säkerhet", "Plånboken", "Väder", "Kultur"]);
+
+export const loftesstatus = pgEnum("loftesstatus", ["vantar", "infriat", "delvis", "inte_infriat", "gar_inte_att_avgora"]);
 
 const tid = (namn: string) => timestamp(namn, { withTimezone: true });
 
@@ -88,4 +90,45 @@ export const facit = pgTable("facit", {
 }, (t) => [
   foreignKey({ columns: [t.fragaId, t.ratt], foreignColumns: [svarsval.fragaId, svarsval.val] }),
   check("struken_eller_ratt", sql`${t.struken} = (${t.ratt} is null)`),
+]);
+
+/** Daterade uppföljningar på frågesidan, "Senare". */
+export const uppfoljningar = pgTable("uppfoljningar", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  fragaId: integer("fraga_id").notNull().references(() => fragor.id),
+  datum: date().notNull(),
+  text: text().notNull(),
+  kallaUrl: text("kalla_url"),
+});
+
+/** Citat, datum, källa, kriterium och senaste datum låses av en trigger vid publicering. */
+export const loften = pgTable("loften", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  slug: text().notNull().unique(),
+  publicering: kupongstatus().notNull().default("utkast"),
+  person: text().notNull(),
+  roll: text().notNull(),
+  parti: text(),
+  amne: amne().notNull(),
+  /** Ordagrant citat, eller redaktionens referat om arCitat är falskt. */
+  lofte: text().notNull(),
+  arCitat: boolean("ar_citat").notNull(),
+  datum: date().notNull(),
+  kalla: text().notNull(),
+  kallaUrl: text("kalla_url"),
+  kriterium: text().notNull(),
+  senast: date().notNull(),
+  status: loftesstatus().notNull().default("vantar"),
+  avgjort: date(),
+  motivering: text(),
+  avgjortKallaUrl: text("avgjort_kalla_url"),
+  /** Den omnämndas eget svar, publiceras vid posten. */
+  svar: text(),
+  fragaId: integer("fraga_id").references(() => fragor.id),
+  /** Visas bara på utkast. */
+  anteckning: text(),
+  testdata: boolean().notNull().default(false),
+}, (t) => [
+  check("avgjort_har_datum", sql`(${t.status} = 'vantar') = (${t.avgjort} is null)`),
+  check("avgjort_har_motivering", sql`${t.status} = 'vantar' or ${t.motivering} is not null`),
 ]);

@@ -52,6 +52,18 @@ export function procent(antal: number[]): number[] {
   return ut;
 }
 
+/** En rättad kupong som text: R = rätt, O = fel, S = struken. Avslöjar inte kryssen. */
+export function tillMonster(svar: (Val | null)[], facit: Utfall[]): string {
+  return facit.map((f, i) => (f.struken ? "S" : svar[i] === f.ratt ? "R" : "O")).join("");
+}
+
+/** Läser ett mönster från en länk. Null om det inte kan höra till kupongen. */
+export function franMonster(monster: string, facit: Utfall[]): Poang | null {
+  if (monster.length !== facit.length || !/^[ROS]+$/.test(monster)) return null;
+  if (facit.some((f, i) => f.struken !== (monster[i] === "S"))) return null;
+  return { ratt: [...monster].filter((t) => t === "R").length, av: facit.filter((f) => !f.struken).length };
+}
+
 export function omdome({ ratt, av }: Poang): string {
   if (av > 0 && ratt === av) return "Alla rätt. Har du en tidsmaskin?";
   if (ratt <= 4) return "Veckan ville inte som du.";

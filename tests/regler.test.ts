@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { folketsVal, modigtRatt, omdome, procent, raknaPoang, type Utfall, type Val } from "@/lib/rattning";
+import { folketsVal, modigtRatt, omdome, procent, raknaPoang, type Utfall, type Val, franMonster, tillMonster } from "@/lib/rattning";
 import { arOppen, veckospann, veckotider } from "@/lib/tid";
 import { villresultat, type Raknare } from "@/lib/vill";
 
@@ -80,5 +80,16 @@ describe("vill-resultat", () => {
     expect(villresultat(r(71, 29), "1")).toMatchObject({ visas: true, onsketankande: null });
     expect(villresultat(r(29, 71), "1")).toMatchObject({ visas: true, onsketankande: null });
     expect(villresultat(r(70, 30), "1")).toMatchObject({ onsketankande: { villJa: 100, ovriga: 0 } });
+  });
+});
+
+describe("delat mönster", () => {
+  const facit = [{ struken: false, ratt: "1" }, { struken: true }, { struken: false, ratt: "2" }] as const;
+  it("säger rätt eller fel men aldrig vad man kryssade", () => {
+    expect(tillMonster(["1", "X", "1"], [...facit])).toBe("RSO");
+    expect(franMonster("RSO", [...facit])).toEqual({ ratt: 1, av: 2 });
+  });
+  it("tar inte emot mönster som inte hör till kupongen", () => {
+    for (const m of ["", "RRO", "RS", "RSOO", "RS1"]) expect(franMonster(m, [...facit])).toBeNull();
   });
 });

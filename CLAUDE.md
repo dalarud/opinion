@@ -2,7 +2,7 @@
 
 Svensk webbapp där folk tippar nästa vecka och får facit. Hela beskrivningen finns i `SPEC.md`; läs den innan du bygger något nytt. Ägaren är inte programmerare: förklara kort på vanlig svenska, välj själv i tekniska frågor och fråga bara om det som påverkar användaren, kostnaden eller lagen.
 
-Bygg i etapperna i `SPEC.md` avsnitt 11 och stanna efter varje etapp. **Klart: etapp 1.**
+Bygg i etapperna i `SPEC.md` avsnitt 11 och stanna efter varje etapp. **Klart: etapp 1, och etapp 2 inklusive den publika löftessidan (flyttad från etapp 4 på ägarens begäran). Näst på tur: etapp 3.**
 
 ## Syfte (ägarens förtydligande, går före SPEC.md avsnitt 5)
 Folkfacit ska skapa öppenhet om vad makthavare lovar och vad som pågår hos myndigheter. Folk är med i spelet och påminns om vad som stämde och vad som inte gjorde det. Känslan ska vara ett opinionsinstitut, inte en skola. Resultaten får ändå aldrig kallas opinionsundersökning eller beskrivas som representativa.
@@ -31,7 +31,7 @@ Folkfacit ska skapa öppenhet om vad makthavare lovar och vad som pågår hos my
 - Servern kontrollerar låsning, giltiga val och dubbletter. Nycklar bara i miljövariabler.
 - Publicera inget och skapa inga konton utan att fråga.
 - WCAG 2.2 AA, tangentbord och skärmläsare. Information bärs aldrig bara av färg.
-- Formen: ett institut som granskar, med pennan som accent. Inga ord som "prov" i gränssnittet och inget rutpapper. En marginallinje med nummer och ämne, faktarad under rubriken, källa och datum synliga på varje rad, folkets staplar med mätskala, gul affischyta för vad folk vill och helblå list när allt är ifyllt. 1/X/2 står alltid i samma tre spalter. Pennstreck ritas med `src/lib/penna.ts`. Inga skuggor eller ikoner.
+- Formen: ett institut som granskar, med pennan som accent. Inga ord som "prov" i gränssnittet och inget rutpapper. Inga svarta ramar eller lådor. Dämpad dimma i bakgrunden, ett halvgenomskinligt ark ovanpå och frostade lister (`.frost`), aldrig kritvitt. Marginalen är dimman bredvid arket, med nummer och ämne. En rad fakta under rubriken, källa och datum synliga på varje rad, folkets staplar med mätskala, gul affischyta för vad folk vill och helblå list när allt är ifyllt. 1/X/2 står alltid i samma tre spalter. Pennstreck ritas med `src/lib/penna.ts`. Inga skuggor eller ikoner.
 - Blå = du, gul = folket, röd = facit. Aldrig till något annat. Rätt markeras med R, inte bock.
 - Ändra `src/db/schema.ts`, kör sedan `npm run db:generate`. Ändra aldrig en gammal migrering.
 

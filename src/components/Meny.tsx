@@ -7,9 +7,9 @@ const SIDOR = [["/", "Kupongen"], ["/sa-gick-det", "Så gick det"], ["/loften", 
 export function Meny() {
   const har = usePathname();
   return (
-    <nav className="meny" aria-label="Huvudmeny">
+    <nav className="meny frost" aria-label="Huvudmeny">
       {SIDOR.map(([href, namn]) => (
-        <Link key={href} href={href} aria-current={har === href ? "page" : undefined}>{namn}</Link>
+        <Link key={href} href={href} aria-current={har === href || (href === "/sa-gick-det" && /^\/(kupong|fraga)\//.test(har)) ? "page" : undefined}>{namn}</Link>
       ))}
     </nav>
   );

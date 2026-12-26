@@ -26,13 +26,14 @@ const atkinson = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.SAJT_URL ?? process.env.URL ?? "http://localhost:3000"),
   title: { default: "Folkfacit", template: "%s · Folkfacit" },
   description: "Tippa nästa vecka, säg vad du vill ska hända och se på söndag hur det gick.",
 };
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FBFDFB" },
-    { media: "(prefers-color-scheme: dark)", color: "#203029" },
+    { media: "(prefers-color-scheme: light)", color: "#DFE7E2" },
+    { media: "(prefers-color-scheme: dark)", color: "#141D19" },
   ],
 };
 

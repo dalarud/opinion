@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import Link from "next/link";
 import type { Kupongvy, Rad, Radresultat } from "@/lib/kupong";
 import { Avgors, Radnummer } from "./Ark";
 import { Facitring, Kryss, R } from "./Penna";
@@ -29,6 +30,29 @@ function Tecken({ rad, res, val }: { rad: Rad; res: Radresultat; val: Rad["val"]
   );
 }
 
+/** Folkets fördelning med ditt kryss och facit. */
+export function Svarslista({ rad, res }: { rad: Rad; res: Radresultat }) {
+  const { rattVal } = tolka(res);
+  return (
+    <ul className="svarslista">
+      {rad.val.map(({ val, text }) => {
+        const andel = res.folket?.andel[val];
+        return (
+          <li key={val} data-storst={res.folket?.val === val || undefined}>
+            <Tecken rad={rad} res={res} val={val} />
+            <span className="svarstext">
+              {andel !== undefined && <span className="overstrykning" style={{ width: `${andel}%` }} />}
+              <span>{text}</span>
+            </span>
+            {andel !== undefined && <span className="andel">{andel} %</span>}
+            <span className="sr-only">{res.mitt === val && " Ditt kryss."}{rattVal === val && " Rätt svar."}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 /** Hela resultatet: ditt kryss, folkets fördelning och facit när det finns. */
 export function Resultatrader({ kupong }: { kupong: Kupongvy }) {
   return (
@@ -40,29 +64,14 @@ export function Resultatrader({ kupong }: { kupong: Kupongvy }) {
           <Radram key={rad.id} rad={rad} res={res} ordning={i}>
             <div className="radinnehall">
               <div className="radtext">
-                <h2 className="fraga">{rad.fraga}</h2>
+                <h2 className="fraga">{res.facit ? <Link href={`/fraga/${rad.slug}`} className="radlank">{rad.fraga}</Link> : rad.fraga}</h2>
                 {fick && <span className="sr-only">{fick}.</span>}
                 {rattVal && <p className="blev">Det blev: {rad.val.find((v) => v.val === rattVal)?.text}</p>}
                 {res.facit?.struken && <p className="facittext">Struken. Det gick inte att avgöra.</p>}
                 {res.modigt && <p className="facittext">Modigt rätt. Färre än var femte trodde som du.</p>}
                 {res.vadHande && <p className="vad-hande">{res.vadHande}</p>}
               </div>
-              <ul className="svarslista">
-                {rad.val.map(({ val, text }) => {
-                  const andel = res.folket?.andel[val];
-                  return (
-                    <li key={val} data-storst={res.folket?.val === val || undefined}>
-                      <Tecken rad={rad} res={res} val={val} />
-                      <span className="svarstext">
-                        {andel !== undefined && <span className="overstrykning" style={{ width: `${andel}%` }} />}
-                        <span>{text}</span>
-                      </span>
-                      {andel !== undefined && <span className="andel">{andel} %</span>}
-                      <span className="sr-only">{res.mitt === val && " Ditt kryss."}{rattVal === val && " Rätt svar."}</span>
-                    </li>
-                  );
-                })}
-              </ul>
+              <Svarslista rad={rad} res={res} />
               {!res.facit && <Avgors rad={rad} />}
             </div>
           </Radram>

@@ -60,6 +60,16 @@ export function klockslag(t: Date): string {
   return `${dag} ${tid.replace(":", ".")}`;
 }
 
+/** "2027-01-10" i svensk tid. Går att jämföra med datum från databasen. */
+export function dagIDag(t: Date): string {
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: ZON, year: "numeric", month: "2-digit", day: "2-digit" }).format(t);
+}
+
+/** "14 januari 2027" från "2027-01-14" */
+export function langtDatum(dag: string): string {
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" }).format(new Date(`${dag}T00:00:00Z`));
+}
+
 /** "14 januari" */
 export function datum(t: Date): string {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: ZON, day: "numeric", month: "long" }).format(t);

@@ -1,11 +1,10 @@
 "use client";
 import { useState } from "react";
 
-export function Utmana({ vecka }: { vecka: number }) {
+export function Dela({ text, vag = "/", etikett }: { text: string; vag?: string; etikett: string }) {
   const [svar, setSvar] = useState("");
   async function dela() {
-    const text = `Jag har lämnat in Folkfacit v. ${vecka}. Vad tror du?`;
-    const url = window.location.origin;
+    const url = window.location.origin + vag;
     try {
       if (navigator.share) await navigator.share({ text, url });
       else {
@@ -18,7 +17,7 @@ export function Utmana({ vecka }: { vecka: number }) {
   }
   return (
     <>
-      <button type="button" className="knapp" onClick={dela}>Utmana någon</button>
+      <button type="button" className="knapp" onClick={dela}>{etikett}</button>
       <span role="status" className="order-last w-full empty:hidden">{svar}</span>
     </>
   );

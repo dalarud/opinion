@@ -143,7 +143,7 @@ export function OppenKupong({ kupong }: { kupong: Kupongvy }) {
         ))}
       </ol>
 
-      <div className="inlamningslist" data-klar={klar || undefined}>
+      <div className="inlamningslist frost" data-klar={klar || undefined}>
         <span className="framsteg" aria-hidden="true">
           {kupong.rader.map((r) => <span key={r.id} data-ifylld={svar[r.id] ? true : undefined} />)}
         </span>

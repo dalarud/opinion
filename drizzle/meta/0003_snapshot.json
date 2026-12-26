@@ -1,0 +1,906 @@
+{
+  "id": "e81cb135-7107-4e08-b1fb-67cbffd94d83",
+  "prevId": "253c1993-5628-4180-826f-f8515da99e44",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.deltagare": {
+      "name": "deltagare",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "testdata": {
+          "name": "testdata",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.facit": {
+      "name": "facit",
+      "schema": "",
+      "columns": {
+        "fraga_id": {
+          "name": "fraga_id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "struken": {
+          "name": "struken",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "ratt": {
+          "name": "ratt",
+          "type": "val",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "vad_hande": {
+          "name": "vad_hande",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kalla_url": {
+          "name": "kalla_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "facit_fraga_id_fragor_id_fk": {
+          "name": "facit_fraga_id_fragor_id_fk",
+          "tableFrom": "facit",
+          "columnsFrom": [
+            "fraga_id"
+          ],
+          "tableTo": "fragor",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "facit_fraga_id_ratt_svarsval_fraga_id_val_fk": {
+          "name": "facit_fraga_id_ratt_svarsval_fraga_id_val_fk",
+          "tableFrom": "facit",
+          "columnsFrom": [
+            "fraga_id",
+            "ratt"
+          ],
+          "tableTo": "svarsval",
+          "columnsTo": [
+            "fraga_id",
+            "val"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "struken_eller_ratt": {
+          "name": "struken_eller_ratt",
+          "value": "\"facit\".\"struken\" = (\"facit\".\"ratt\" is null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.fragor": {
+      "name": "fragor",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "name": "fragor_id_seq",
+            "increment": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "startWith": "1",
+            "cache": "1",
+            "cycle": false,
+            "schema": "public",
+            "type": "always"
+          }
+        },
+        "kupong_id": {
+          "name": "kupong_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nummer": {
+          "name": "nummer",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "slug": {
+          "name": "slug",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fraga": {
+          "name": "fraga",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "forklaring": {
+          "name": "forklaring",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "amne": {
+          "name": "amne",
+          "type": "amne",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "facitregel": {
+          "name": "facitregel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kalla": {
+          "name": "kalla",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kalla_url": {
+          "name": "kalla_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "avgors": {
+          "name": "avgors",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "vill_fraga": {
+          "name": "vill_fraga",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "vill_blir_av": {
+          "name": "vill_blir_av",
+          "type": "val",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "fragor_kupong_id_kuponger_id_fk": {
+          "name": "fragor_kupong_id_kuponger_id_fk",
+          "tableFrom": "fragor",
+          "columnsFrom": [
+            "kupong_id"
+          ],
+          "tableTo": "kuponger",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "fragor_slug_unique": {
+          "name": "fragor_slug_unique",
+          "columns": [
+            "slug"
+          ],
+          "nullsNotDistinct": false
+        },
+        "fragor_kupong_id_nummer_unique": {
+          "name": "fragor_kupong_id_nummer_unique",
+          "columns": [
+            "kupong_id",
+            "nummer"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "vill_hel": {
+          "name": "vill_hel",
+          "value": "(\"fragor\".\"vill_fraga\" is null) = (\"fragor\".\"vill_blir_av\" is null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.inlamningar": {
+      "name": "inlamningar",
+      "schema": "",
+      "columns": {
+        "deltagare_id": {
+          "name": "deltagare_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kupong_id": {
+          "name": "kupong_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "inlamningar_deltagare_id_deltagare_id_fk": {
+          "name": "inlamningar_deltagare_id_deltagare_id_fk",
+          "tableFrom": "inlamningar",
+          "columnsFrom": [
+            "deltagare_id"
+          ],
+          "tableTo": "deltagare",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "inlamningar_kupong_id_kuponger_id_fk": {
+          "name": "inlamningar_kupong_id_kuponger_id_fk",
+          "tableFrom": "inlamningar",
+          "columnsFrom": [
+            "kupong_id"
+          ],
+          "tableTo": "kuponger",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "inlamningar_deltagare_id_kupong_id_pk": {
+          "name": "inlamningar_deltagare_id_kupong_id_pk",
+          "columns": [
+            "deltagare_id",
+            "kupong_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.kuponger": {
+      "name": "kuponger",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "name": "kuponger_id_seq",
+            "increment": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "startWith": "1",
+            "cache": "1",
+            "cycle": false,
+            "schema": "public",
+            "type": "always"
+          }
+        },
+        "ar": {
+          "name": "ar",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "vecka": {
+          "name": "vecka",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "kupongstatus",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'utkast'"
+        },
+        "oppnar": {
+          "name": "oppnar",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "laser": {
+          "name": "laser",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "klar": {
+          "name": "klar",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "testdata": {
+          "name": "testdata",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "kuponger_ar_vecka_unique": {
+          "name": "kuponger_ar_vecka_unique",
+          "columns": [
+            "ar",
+            "vecka"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.loften": {
+      "name": "loften",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "name": "loften_id_seq",
+            "increment": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "startWith": "1",
+            "cache": "1",
+            "cycle": false,
+            "schema": "public",
+            "type": "always"
+          }
+        },
+        "slug": {
+          "name": "slug",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "publicering": {
+          "name": "publicering",
+          "type": "kupongstatus",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'utkast'"
+        },
+        "person": {
+          "name": "person",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "roll": {
+          "name": "roll",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "parti": {
+          "name": "parti",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "amne": {
+          "name": "amne",
+          "type": "amne",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lofte": {
+          "name": "lofte",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ar_citat": {
+          "name": "ar_citat",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "datum": {
+          "name": "datum",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kalla": {
+          "name": "kalla",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kalla_url": {
+          "name": "kalla_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kriterium": {
+          "name": "kriterium",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "senast": {
+          "name": "senast",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "loftesstatus",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'vantar'"
+        },
+        "avgjort": {
+          "name": "avgjort",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motivering": {
+          "name": "motivering",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "avgjort_kalla_url": {
+          "name": "avgjort_kalla_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "svar": {
+          "name": "svar",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fraga_id": {
+          "name": "fraga_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anteckning": {
+          "name": "anteckning",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "testdata": {
+          "name": "testdata",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "loften_fraga_id_fragor_id_fk": {
+          "name": "loften_fraga_id_fragor_id_fk",
+          "tableFrom": "loften",
+          "columnsFrom": [
+            "fraga_id"
+          ],
+          "tableTo": "fragor",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "loften_slug_unique": {
+          "name": "loften_slug_unique",
+          "columns": [
+            "slug"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "avgjort_har_datum": {
+          "name": "avgjort_har_datum",
+          "value": "(\"loften\".\"status\" = 'vantar') = (\"loften\".\"avgjort\" is null)"
+        },
+        "avgjort_har_motivering": {
+          "name": "avgjort_har_motivering",
+          "value": "\"loften\".\"status\" = 'vantar' or \"loften\".\"motivering\" is not null"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.svarsval": {
+      "name": "svarsval",
+      "schema": "",
+      "columns": {
+        "fraga_id": {
+          "name": "fraga_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "val": {
+          "name": "val",
+          "type": "val",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "text": {
+          "name": "text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "svarsval_fraga_id_fragor_id_fk": {
+          "name": "svarsval_fraga_id_fragor_id_fk",
+          "tableFrom": "svarsval",
+          "columnsFrom": [
+            "fraga_id"
+          ],
+          "tableTo": "fragor",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "svarsval_fraga_id_val_pk": {
+          "name": "svarsval_fraga_id_val_pk",
+          "columns": [
+            "fraga_id",
+            "val"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.tror_svar": {
+      "name": "tror_svar",
+      "schema": "",
+      "columns": {
+        "deltagare_id": {
+          "name": "deltagare_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fraga_id": {
+          "name": "fraga_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "val": {
+          "name": "val",
+          "type": "val",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "tror_svar_deltagare_id_deltagare_id_fk": {
+          "name": "tror_svar_deltagare_id_deltagare_id_fk",
+          "tableFrom": "tror_svar",
+          "columnsFrom": [
+            "deltagare_id"
+          ],
+          "tableTo": "deltagare",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "tror_svar_fraga_id_val_svarsval_fraga_id_val_fk": {
+          "name": "tror_svar_fraga_id_val_svarsval_fraga_id_val_fk",
+          "tableFrom": "tror_svar",
+          "columnsFrom": [
+            "fraga_id",
+            "val"
+          ],
+          "tableTo": "svarsval",
+          "columnsTo": [
+            "fraga_id",
+            "val"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "tror_svar_deltagare_id_fraga_id_pk": {
+          "name": "tror_svar_deltagare_id_fraga_id_pk",
+          "columns": [
+            "deltagare_id",
+            "fraga_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.uppfoljningar": {
+      "name": "uppfoljningar",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "name": "uppfoljningar_id_seq",
+            "increment": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "startWith": "1",
+            "cache": "1",
+            "cycle": false,
+            "schema": "public",
+            "type": "always"
+          }
+        },
+        "fraga_id": {
+          "name": "fraga_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "datum": {
+          "name": "datum",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "text": {
+          "name": "text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kalla_url": {
+          "name": "kalla_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "uppfoljningar_fraga_id_fragor_id_fk": {
+          "name": "uppfoljningar_fraga_id_fragor_id_fk",
+          "tableFrom": "uppfoljningar",
+          "columnsFrom": [
+            "fraga_id"
+          ],
+          "tableTo": "fragor",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.vill_raknare": {
+      "name": "vill_raknare",
+      "schema": "",
+      "columns": {
+        "fraga_id": {
+          "name": "fraga_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "vill": {
+          "name": "vill",
+          "type": "vill",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tror": {
+          "name": "tror",
+          "type": "val",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "antal": {
+          "name": "antal",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "vill_raknare_fraga_id_tror_svarsval_fraga_id_val_fk": {
+          "name": "vill_raknare_fraga_id_tror_svarsval_fraga_id_val_fk",
+          "tableFrom": "vill_raknare",
+          "columnsFrom": [
+            "fraga_id",
+            "tror"
+          ],
+          "tableTo": "svarsval",
+          "columnsTo": [
+            "fraga_id",
+            "val"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "vill_raknare_fraga_id_vill_tror_pk": {
+          "name": "vill_raknare_fraga_id_vill_tror_pk",
+          "columns": [
+            "fraga_id",
+            "vill",
+            "tror"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.amne": {
+      "name": "amne",
+      "schema": "public",
+      "values": [
+        "El",
+        "Politik",
+        "Säkerhet",
+        "Plånboken",
+        "Väder",
+        "Kultur"
+      ]
+    },
+    "public.kupongstatus": {
+      "name": "kupongstatus",
+      "schema": "public",
+      "values": [
+        "utkast",
+        "publicerad"
+      ]
+    },
+    "public.loftesstatus": {
+      "name": "loftesstatus",
+      "schema": "public",
+      "values": [
+        "vantar",
+        "infriat",
+        "delvis",
+        "inte_infriat",
+        "gar_inte_att_avgora"
+      ]
+    },
+    "public.val": {
+      "name": "val",
+      "schema": "public",
+      "values": [
+        "1",
+        "X",
+        "2"
+      ]
+    },
+    "public.vill": {
+      "name": "vill",
+      "schema": "public",
+      "values": [
+        "ja",
+        "nej",
+        "vet_inte"
+      ]
+    }
+  },
+  "schemas": {},
+  "views": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

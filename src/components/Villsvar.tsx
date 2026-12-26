@@ -4,8 +4,8 @@ import { MINST_VILL, VILLVAL } from "@/lib/vill";
 import { Antalstext } from "./Ark";
 
 /** Folkets affisch. Avståndet mellan vad man vill och vad man tror är huvudsaken. */
-export function Villsvar({ kupong }: { kupong: Kupongvy }) {
-  const rader = kupong.rader.filter((r) => kupong.resultat[r.id]?.vill);
+export function Villsvar({ kupong, bara }: { kupong: Kupongvy; bara?: number }) {
+  const rader = kupong.rader.filter((r) => kupong.resultat[r.id]?.vill && (!bara || r.id === bara));
   if (rader.length === 0) return null;
   return (
     <section id="vill" className="affisch" aria-label="Vad folk vill" tabIndex={-1}>

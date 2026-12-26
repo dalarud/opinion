@@ -5,7 +5,9 @@ import { oppnaLokal, type Db } from "@/db/lokal";
 import { EXEMPELSPELARE, laggInExempeldata } from "@/db/exempeldata";
 import * as s from "@/db/schema";
 import { lamnaIn, raderaDeltagare, tolkaInlamning, type Inlamning } from "@/lib/inlamning";
+import { hamtaArkiv, hamtaFraga } from "@/lib/arkiv";
 import { byggKupongvy, synligaKuponger } from "@/lib/kupong";
+import { hamtaLoften, personfacit } from "@/lib/loften";
 
 const NU = new Date("2027-01-10T20:30:00+01:00");
 let db: Db;
@@ -142,5 +144,44 @@ describe("låst facitregel", () => {
   });
   it("en fråga kan inte flyttas in i en publicerad kupong", async () => {
     await expect(db.update(s.fragor).set({ kupongId: v1.id, nummer: 99 }).where(eq(s.fragor.id, rader[5]!.id))).rejects.toThrow();
+  });
+});
+
+describe("arkiv och frågesidor", () => {
+  it("visar avgjorda frågor, går att söka och filtrera", async () => {
+    const alla = await hamtaArkiv(db, NU, true, {});
+    expect(alla.rader).toHaveLength(13);
+    expect(alla.rader.every((r) => r.vecka === 1)).toBe(true);
+    expect((await hamtaArkiv(db, NU, true, { sok: "SIMHALL" })).rader).toHaveLength(1);
+    expect((await hamtaArkiv(db, NU, true, { sok: "%" })).rader).toHaveLength(0);
+    expect((await hamtaArkiv(db, NU, true, { amne: "El" })).rader.every((r) => r.amne === "El")).toBe(true);
+    expect((await hamtaArkiv(db, NU, true, { sida: 2 })).rader).toHaveLength(0);
+  });
+  it("röjer inte folkets svar på en öppen fråga och visar aldrig utkast i drift", async () => {
+    const slug = rader[0]!.slug;
+    const f = await hamtaFraga(db, slug, null, NU, true);
+    expect(f?.res.folket).toBeNull();
+    expect(f?.res.vill).toBeNull();
+    expect(await hamtaFraga(db, slug, null, NU, false)).toBeNull();
+    expect((await hamtaFraga(db, "test-4", null, NU, true))?.senare).toHaveLength(1);
+  });
+});
+
+describe("löften", () => {
+  it("utkast syns bara i testläge", async () => {
+    expect((await hamtaLoften(db, true)).some((l) => l.publicering === "utkast")).toBe(true);
+    expect((await hamtaLoften(db, false)).some((l) => l.publicering === "utkast")).toBe(false);
+  });
+  it("andelen kräver fem avgjorda och räknar inte det som inte går att avgöra", async () => {
+    expect(personfacit(await hamtaLoften(db, true))).toEqual([
+      { person: "Testa Testsson", roll: "kommunalråd i Exempelstad", infriade: 2, delvis: 1, avgjorda: 5 },
+    ]);
+  });
+  it("ordalydelse och kriterium är låsta efter publicering, status går att fylla i", async () => {
+    const id = eq(s.loften.slug, "test-lofte-6");
+    await expect(db.update(s.loften).set({ kriterium: "Något annat" }).where(id)).rejects.toThrow();
+    await expect(db.update(s.loften).set({ publicering: "utkast" }).where(id)).rejects.toThrow();
+    await expect(db.delete(s.loften).where(id)).rejects.toThrow();
+    await db.update(s.loften).set({ status: "infriat", avgjort: "2027-01-10", motivering: "Klart." }).where(id);
   });
 });

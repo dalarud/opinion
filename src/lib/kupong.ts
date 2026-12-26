@@ -7,6 +7,7 @@ import { villresultat, type Villresultat } from "./vill";
 
 export type Rad = {
   id: number;
+  slug: string;
   nummer: number;
   amne: string;
   fraga: string;
@@ -25,6 +26,7 @@ export type Radresultat = {
   folket: { andel: Partial<Record<Val, number>>; val: Val | null } | null;
   facit: Utfall | null;
   vadHande: string | null;
+  facitUrl: string | null;
   modigt: boolean;
   vill: (Villresultat & { trorBlirAv: number }) | null;
 };
@@ -48,6 +50,12 @@ export type Kupongvy = {
 };
 
 type Kupongrad = typeof kuponger.$inferSelect;
+
+/** "2027-1" → [2027, 1] */
+export function tolkaNyckel(nyckel: string): [number, number] | undefined {
+  const m = /^(\d{4})-(\d{1,2})$/.exec(nyckel);
+  return m ? [Number(m[1]), Number(m[2])] : undefined;
+}
 
 /** Kuponger som har öppnat, nyast först. */
 export async function synligaKuponger(db: Db, nu: Date, visaUtkast: boolean): Promise<Kupongrad[]> {
@@ -74,6 +82,7 @@ export async function byggKupongvy(db: Db, kupong: Kupongrad, deltagareId: strin
   const antal = new Map<number, Antal>();
   const utfall = new Map<number, Utfall>();
   const vadHande = new Map<number, string | null>();
+  const facitUrl = new Map<number, string | null>();
   let raknare: (typeof villRaknare.$inferSelect)[] = [];
   let deltagarantal: number | null = null;
 
@@ -92,11 +101,12 @@ export async function byggKupongvy(db: Db, kupong: Kupongrad, deltagareId: strin
     for (const f of await db.select().from(facit).where(inArray(facit.fragaId, ids))) {
       utfall.set(f.fragaId, f.struken || !f.ratt ? { struken: true } : { struken: false, ratt: f.ratt });
       vadHande.set(f.fragaId, f.vadHande);
+      facitUrl.set(f.fragaId, f.kallaUrl);
     }
   }
 
   const rader: Rad[] = fr.map((f) => ({
-    id: f.id, nummer: f.nummer, amne: f.amne, fraga: f.fraga, forklaring: f.forklaring, facitregel: f.facitregel,
+    id: f.id, slug: f.slug, nummer: f.nummer, amne: f.amne, fraga: f.fraga, forklaring: f.forklaring, facitregel: f.facitregel,
     kalla: f.kalla, kallaUrl: f.kallaUrl, avgors: datum(f.avgors), villFraga: f.villFraga,
     val: VALORDNING.flatMap((v) => val.filter((x) => x.fragaId === f.id && x.val === v).map(({ val: vv, text }) => ({ val: vv, text }))),
   }));
@@ -117,6 +127,7 @@ export async function byggKupongvy(db: Db, kupong: Kupongrad, deltagareId: strin
       folket: visaFolket ? { andel, val: fv } : null,
       facit: utfall.get(f.id) ?? null,
       vadHande: vadHande.get(f.id) ?? null,
+      facitUrl: facitUrl.get(f.id) ?? null,
       modigt: modigtRatt(mitt, utfall.get(f.id), a),
       vill: visaFolket && f.villBlirAv
         ? { ...villresultat(raknare.filter((r) => r.fragaId === f.id), f.villBlirAv), trorBlirAv: andel[f.villBlirAv] ?? 0 }

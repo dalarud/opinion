@@ -14,4 +14,6 @@ Sajten startar i testläge med påhittade svar. Klockan står på söndag 10 jan
 - **Börja om från början** längst ner på sidan tar bort din inlämning så att du kan prova igen.
 - `npm run borja-om` tömmer hela testdatabasen. Stoppa sajten först med Ctrl + C.
 
+I drift ska miljövariabeln `SAJT_URL` innehålla sajtens adress, så att delningsbilderna får rätt länk.
+
 Reglerna finns i `CLAUDE.md` och hela beskrivningen i `SPEC.md`.
