@@ -60,7 +60,7 @@ export function klockslag(t: Date): string {
   return `${dag} ${tid.replace(":", ".")}`;
 }
 
-/** "14 januari 2027" */
+/** "14 januari" */
 export function datum(t: Date): string {
-  return new Intl.DateTimeFormat("sv-SE", { timeZone: ZON, day: "numeric", month: "long", year: "numeric" }).format(t);
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: ZON, day: "numeric", month: "long" }).format(t);
 }

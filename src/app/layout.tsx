@@ -4,6 +4,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { Ljusvaxlare, Meny } from "@/components/Meny";
+import { Understrykning } from "@/components/Penna";
 import { Testrad } from "@/components/Testrad";
 import { nu, testlage } from "@/lib/miljo";
 import { klockslag } from "@/lib/tid";
@@ -30,8 +31,8 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#E9EFEA" },
-    { media: "(prefers-color-scheme: dark)", color: "#17211D" },
+    { media: "(prefers-color-scheme: light)", color: "#FBFDFB" },
+    { media: "(prefers-color-scheme: dark)", color: "#203029" },
   ],
 };
 
@@ -47,15 +48,13 @@ export default async function Layout({ children }: { children: ReactNode }) {
         <noscript><style>{".rattning{--dolt:0;--synligt:1}"}</style></noscript>
       </head>
       <body>
+        <div className="marginal" aria-hidden="true" />
         <a href="#innehall" className="hoppa">Hoppa till innehållet</a>
         <header className="sidhuvud">
           <div>
             <Link href="/" className="ordmarke" aria-label="Folkfacit, till startsidan">
               <span className="folk">Folk</span>
-              <span className="facit">
-                facit
-                <svg viewBox="0 0 60 8" preserveAspectRatio="none" aria-hidden="true"><path d="M2 5 C16 2 31 7 58 3" /></svg>
-              </span>
+              <span className="facit">facit<Understrykning /></span>
             </Link>
             <Meny />
             <Ljusvaxlare />

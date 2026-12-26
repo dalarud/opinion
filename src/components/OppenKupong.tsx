@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import type { Kupongvy, Rad } from "@/lib/kupong";
 import type { Val } from "@/lib/rattning";
 import { VILLTEXT, VILLVAL, type Vill } from "@/lib/vill";
-import { Avgors } from "./Ark";
+import { Avgors, Radnummer } from "./Ark";
 import { Kryss } from "./Penna";
 import { spara, useLagrat } from "./useLagrat";
 
@@ -89,7 +89,7 @@ export function OppenKupong({ kupong }: { kupong: Kupongvy }) {
       <ol>
         {kupong.rader.map((rad) => (
           <li key={rad.id} className="rad">
-            <span className="nummer">{rad.nummer}</span>
+            <Radnummer rad={rad} />
             <div className="radinnehall">
               <div className="radtext">
                 <h2 id={`fraga-${rad.id}`} className="fraga">{rad.fraga}</h2>
@@ -143,8 +143,10 @@ export function OppenKupong({ kupong }: { kupong: Kupongvy }) {
         ))}
       </ol>
 
-      <div className="inlamningslist">
-        <span className="framsteg" style={{ width: `${(antal / kupong.rader.length) * 100}%` }} aria-hidden="true" />
+      <div className="inlamningslist" data-klar={klar || undefined}>
+        <span className="framsteg" aria-hidden="true">
+          {kupong.rader.map((r) => <span key={r.id} data-ifylld={svar[r.id] ? true : undefined} />)}
+        </span>
         {fel && <p role="alert" className="w-full">{fel}</p>}
         <p aria-live="polite" className="siffror">{antal} av {kupong.rader.length} ifyllda</p>
         <button type="submit" className="knapp" disabled={!klar}>Lämna in</button>

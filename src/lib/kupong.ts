@@ -8,6 +8,7 @@ import { villresultat, type Villresultat } from "./vill";
 export type Rad = {
   id: number;
   nummer: number;
+  amne: string;
   fraga: string;
   forklaring: string | null;
   facitregel: string;
@@ -95,7 +96,7 @@ export async function byggKupongvy(db: Db, kupong: Kupongrad, deltagareId: strin
   }
 
   const rader: Rad[] = fr.map((f) => ({
-    id: f.id, nummer: f.nummer, fraga: f.fraga, forklaring: f.forklaring, facitregel: f.facitregel,
+    id: f.id, nummer: f.nummer, amne: f.amne, fraga: f.fraga, forklaring: f.forklaring, facitregel: f.facitregel,
     kalla: f.kalla, kallaUrl: f.kallaUrl, avgors: datum(f.avgors), villFraga: f.villFraga,
     val: VALORDNING.flatMap((v) => val.filter((x) => x.fragaId === f.id && x.val === v).map(({ val: vv, text }) => ({ val: vv, text }))),
   }));

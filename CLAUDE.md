@@ -4,6 +4,9 @@ Svensk webbapp där folk tippar nästa vecka och får facit. Hela beskrivningen 
 
 Bygg i etapperna i `SPEC.md` avsnitt 11 och stanna efter varje etapp. **Klart: etapp 1.**
 
+## Syfte (ägarens förtydligande, går före SPEC.md avsnitt 5)
+Folkfacit ska skapa öppenhet om vad makthavare lovar och vad som pågår hos myndigheter. Folk är med i spelet och påminns om vad som stämde och vad som inte gjorde det. Känslan ska vara ett opinionsinstitut, inte en skola. Resultaten får ändå aldrig kallas opinionsundersökning eller beskrivas som representativa.
+
 ## Får aldrig brytas (avsnitt 2)
 - Inga pengar, insatser eller priser. Inga ord eller former som liknar spelbolagens ("stryktips", "-tipset").
 - Påstå aldrig att svaren gäller hela svenska folket. Vid varje resultat: `Så svarade {antal} deltagare. Alla får vara med, så det är inte ett mått på hela svenska folket.` Säg inte opinionsundersökning.
@@ -28,6 +31,7 @@ Bygg i etapperna i `SPEC.md` avsnitt 11 och stanna efter varje etapp. **Klart: e
 - Servern kontrollerar låsning, giltiga val och dubbletter. Nycklar bara i miljövariabler.
 - Publicera inget och skapa inga konton utan att fråga.
 - WCAG 2.2 AA, tangentbord och skärmläsare. Information bärs aldrig bara av färg.
+- Formen: ett institut som granskar, med pennan som accent. Inga ord som "prov" i gränssnittet och inget rutpapper. En marginallinje med nummer och ämne, faktarad under rubriken, källa och datum synliga på varje rad, folkets staplar med mätskala, gul affischyta för vad folk vill och helblå list när allt är ifyllt. 1/X/2 står alltid i samma tre spalter. Pennstreck ritas med `src/lib/penna.ts`. Inga skuggor eller ikoner.
 - Blå = du, gul = folket, röd = facit. Aldrig till något annat. Rätt markeras med R, inte bock.
 - Ändra `src/db/schema.ts`, kör sedan `npm run db:generate`. Ändra aldrig en gammal migrering.
 
