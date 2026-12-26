@@ -1,37 +1,43 @@
+import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { Kupongvy } from "@/lib/kupong";
 import { omdome } from "@/lib/rattning";
 import { Antalstext, Testmarke } from "./Ark";
 import { Provbetyg } from "./Penna";
 import { Rattning } from "./Rattning";
-import { Resultatrader } from "./Resultatrader";
+import { Miniatyrrader, Resultatrader } from "./Resultatrader";
 
-type Props = { kupong: Kupongvy; exempel: boolean; tat?: boolean; rubrik: "h1" | "h2" };
+type Props = { kupong: Kupongvy; exempel: boolean; miniatyr?: boolean };
 
-export function RattadKupong({ kupong, exempel, tat = false, rubrik: Rubrik }: Props) {
+export function RattadKupong({ kupong, exempel, miniatyr = false }: Props) {
   const { poang, folketsPoang } = kupong;
+  const Rubrik = miniatyr ? "h2" : "h1";
   return (
-    <section className={`ark ${tat ? "ark-tatt" : ""}`} aria-label={`Rättad kupong vecka ${kupong.vecka}`}>
-      <Rattning id={String(kupong.id)} antalRader={kupong.rader.length} fot={kupong.deltagare !== null && <Antalstext antal={kupong.deltagare} testdata={kupong.testdata} />}>
+    <section className={miniatyr ? "ark ark-litet" : "ark"} aria-label={`Rättad kupong vecka ${kupong.vecka}`}>
+      <Rattning
+        id={String(kupong.id)} antalRader={kupong.rader.length}
+        fot={<>
+          {kupong.deltagare !== null && <Antalstext antal={kupong.deltagare} />}
+          {miniatyr && <Link href={`/kupong/${kupong.ar}-${kupong.vecka}`}>Se hela rättningen</Link>}
+        </>}
+      >
         <header className="arkhuvud" style={{ "--i": kupong.rader.length } as CSSProperties}>
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <Rubrik className="arkrubrik">Vecka {kupong.vecka}&nbsp;· <span className="whitespace-nowrap">{kupong.spann}</span></Rubrik>
-              <p className="dampad">Rättad{kupong.testdata && <> <Testmarke /></>}</p>
-            </div>
-            {poang && <Provbetyg {...poang} />}
+          <div>
+            <Rubrik className="arkrubrik">Vecka {kupong.vecka}</Rubrik>
+            <p className="dampad"><span className="siffror">{kupong.spann}</span>{kupong.testdata && <Testmarke />}</p>
           </div>
+          {poang && <Provbetyg {...poang} />}
           {poang && (
-            <p className="facit-vantar mt-2">
+            <p className="omdome facit-vantar">
               <span className="sr-only">{poang.ratt} av {poang.av}. </span>
-              <strong>{omdome(poang)}</strong>
-              {folketsPoang && <> Folket fick {folketsPoang.ratt}. Du fick {poang.ratt}.</>}
+              {omdome(poang)}
+              {folketsPoang && <span className="dampad"> Folket fick {folketsPoang.ratt}. Du fick {poang.ratt}.</span>}
             </p>
           )}
-          {!poang && folketsPoang && <p className="mt-2">Folket fick {folketsPoang.ratt} av {folketsPoang.av}. Du var inte med den här veckan.</p>}
-          {exempel && <p className="dampad mt-1 text-sm">Kryssen är en påhittad spelares, så att du kan se hur en rättning ser ut.</p>}
+          {!poang && folketsPoang && <p className="omdome">Folket fick {folketsPoang.ratt} av {folketsPoang.av}. Du var inte med.</p>}
+          {exempel && !miniatyr && <p className="fin w-full">Både frågorna, utfallen och kryssen är påhittade.</p>}
         </header>
-        <Resultatrader kupong={kupong} tat={tat} />
+        {miniatyr ? <Miniatyrrader kupong={kupong} /> : <Resultatrader kupong={kupong} />}
       </Rattning>
     </section>
   );

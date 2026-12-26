@@ -103,38 +103,37 @@ const VECKA_2: Fraga[] = [
   },
 ];
 
-const P = "Påhittat utfall. ";
 const pahittad = { kalla: "Påhittad källa", regel: "Påhittad regel, bara för att prova." };
 
 /** Vecka 1: helt påhittad och redan rättad. Exempelstad finns inte. */
 const VECKA_1: Fraga[] = [
   { slug: "test-1", fraga: "Vad händer med elpriset i Exempelstad?", amne: "El", val: ["Dyrare", "Ungefär lika", "Billigare"], ...pahittad, dag: 10,
-    folket: [100, 60, 40], exempel: "1", facit: { ratt: "1", vadHande: P + "Elen blev dyrare när kylan kom." } },
+    folket: [100, 60, 40], exempel: "1", facit: { ratt: "1", vadHande: "Elen blev dyrare när kylan kom." } },
   { slug: "test-2", fraga: "Kostar elen i Exempelstad över 2 kr någon gång?", amne: "El", val: JA_NEJ, ...pahittad, dag: 10,
-    folket: [120, 0, 80], exempel: "1", facit: { ratt: "1", vadHande: P + "Priset gick över gränsen på onsdagen." } },
+    folket: [120, 0, 80], exempel: "1", facit: { ratt: "1", vadHande: "Priset gick över gränsen på onsdagen." } },
   { slug: "test-3", fraga: "Vad händer med bensinpriset i Exempelstad?", amne: "Plånboken", val: ["Upp", "Oförändrat", "Ner"], ...pahittad, dag: 10,
-    folket: [60, 100, 40], exempel: "1", facit: { ratt: "X", vadHande: P + "Skylten vid macken stod stilla hela veckan." } },
+    folket: [60, 100, 40], exempel: "1", facit: { ratt: "X", vadHande: "Skylten vid macken stod stilla hela veckan." } },
   { slug: "test-4", fraga: "Säger fullmäktige i Exempelstad ja till ny simhall?", amne: "Politik", val: ["Ja", "Skjuts upp", "Nej"], ...pahittad, dag: 7,
-    folket: [50, 40, 110], exempel: "1", facit: { ratt: "1", vadHande: P + "Fullmäktige sa ja med två rösters övervikt." },
+    folket: [50, 40, 110], exempel: "1", facit: { ratt: "1", vadHande: "Fullmäktige sa ja med två rösters övervikt." },
     vill: { fraga: "Vill du att Exempelstad bygger en ny simhall?", blirAv: "1", raknare: { ja: [45, 25, 70], nej: [2, 10, 28], vet_inte: [3, 5, 12] } } },
   { slug: "test-5", fraga: "Blir Exempelstads budget klar i tid?", amne: "Politik", val: JA_NEJ, ...pahittad, dag: 8,
-    folket: [140, 0, 60], exempel: "1", facit: { ratt: "2", vadHande: P + "Budgeten sköts upp till februari." } },
+    folket: [140, 0, 60], exempel: "1", facit: { ratt: "2", vadHande: "Budgeten sköts upp till februari." } },
   { slug: "test-6", fraga: "Hur många kommer till Exempelstads medborgarmöte?", amne: "Politik", val: ["Fler än sist", "Ungefär lika", "Färre än sist"], ...pahittad, dag: 6,
-    folket: [40, 120, 40], exempel: "X", facit: { ratt: "X", vadHande: P + "Ungefär samma skara som förra gången." } },
+    folket: [40, 120, 40], exempel: "X", facit: { ratt: "X", vadHande: "Ungefär samma skara som förra gången." } },
   { slug: "test-7", fraga: "Klarar Exempelstads varningssystem testet?", amne: "Säkerhet", val: JA_NEJ, ...pahittad, dag: 9,
-    folket: [150, 0, 50], exempel: "1", facit: { ratt: null, vadHande: P + "Testet ställdes in." } },
+    folket: [150, 0, 50], exempel: "1", facit: { ratt: null, vadHande: "Testet ställdes in." } },
   { slug: "test-8", fraga: "Öppnar Exempelbron igen före söndag?", amne: "Säkerhet", val: ["Ja", "Bara delvis", "Nej"], ...pahittad, dag: 10,
-    folket: [110, 60, 30], exempel: "2", facit: { ratt: "2", vadHande: P + "Bron är fortfarande stängd." } },
+    folket: [110, 60, 30], exempel: "2", facit: { ratt: "2", vadHande: "Bron är fortfarande stängd." } },
   { slug: "test-9", fraga: "Hur går det för exempelkronan?", amne: "Plånboken", val: ["Starkare", "Ungefär lika", "Svagare"], ...pahittad, dag: 8,
-    folket: [60, 110, 30], exempel: "X", facit: { ratt: "X", vadHande: P + "Kursen rörde sig knappt." } },
+    folket: [60, 110, 30], exempel: "X", facit: { ratt: "X", vadHande: "Kursen rörde sig knappt." } },
   { slug: "test-10", fraga: "Hur går det för Exempelbörsen?", amne: "Plånboken", val: UPP_NER, ...pahittad, dag: 8,
-    folket: [100, 50, 50], exempel: "1", facit: { ratt: "2", vadHande: P + "Börsen slutade veckan lägre." } },
+    folket: [100, 50, 50], exempel: "1", facit: { ratt: "2", vadHande: "Börsen slutade veckan lägre." } },
   { slug: "test-11", fraga: "Ligger det snö i Exempelstad på söndag?", amne: "Väder", val: JA_NEJ, ...pahittad, dag: 10,
-    folket: [130, 0, 70], exempel: "1", facit: { ratt: "1", vadHande: P + "Fyra centimeter på torget." } },
+    folket: [130, 0, 70], exempel: "1", facit: { ratt: "1", vadHande: "Fyra centimeter på torget." } },
   { slug: "test-12", fraga: "Blir det kallare än 20 minusgrader i Exempelstad?", amne: "Väder", val: JA_NEJ, ...pahittad, dag: 10,
-    folket: [60, 0, 140], exempel: "1", facit: { ratt: "2", vadHande: P + "Som kallast blev det 14 minusgrader." } },
+    folket: [60, 0, 140], exempel: "1", facit: { ratt: "2", vadHande: "Som kallast blev det 14 minusgrader." } },
   { slug: "test-13", fraga: "Vilken semla säljer bäst på Exempelkonditoriet?", amne: "Kultur", val: ["Den klassiska", "Pistagesemlan", "Lingonsemlan"], ...pahittad, dag: 10,
-    folket: [90, 70, 40], exempel: "X", facit: { ratt: "X", vadHande: P + "Pistage vann med elva semlor." } },
+    folket: [90, 70, 40], exempel: "X", facit: { ratt: "X", vadHande: "Pistage vann med elva semlor." } },
 ];
 
 const VAL: Val[] = ["1", "X", "2"];

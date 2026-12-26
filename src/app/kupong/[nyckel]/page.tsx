@@ -20,7 +20,7 @@ export default async function Kupongsida({ params }: Props) {
   if (!kupong.vy.rattad) redirect("/");
   return (
     <div className="mx-auto max-w-[680px]">
-      <RattadKupong kupong={kupong.vy} exempel={kupong.exempel} rubrik="h1" />
+      <RattadKupong kupong={kupong.vy} exempel={kupong.exempel} />
       <Villsvar kupong={kupong.vy} />
     </div>
   );

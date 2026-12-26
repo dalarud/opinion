@@ -10,13 +10,16 @@ import { klockslag } from "@/lib/tid";
 import "./globals.css";
 
 const grotesk = localFont({
-  src: "../../node_modules/@fontsource/familjen-grotesk/files/familjen-grotesk-latin-700-normal.woff2",
-  weight: "700", variable: "--font-grotesk", display: "swap",
+  src: [
+    { path: "../../node_modules/@fontsource/familjen-grotesk/files/familjen-grotesk-latin-500-normal.woff2", weight: "500" },
+    { path: "../../node_modules/@fontsource/familjen-grotesk/files/familjen-grotesk-latin-700-normal.woff2", weight: "700" },
+  ],
+  variable: "--font-grotesk", display: "swap",
 });
 const atkinson = localFont({
   src: [
     { path: "../../node_modules/@fontsource/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-400-normal.woff2", weight: "400" },
-    { path: "../../node_modules/@fontsource/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-700-normal.woff2", weight: "700" },
+    { path: "../../node_modules/@fontsource/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-500-normal.woff2", weight: "500" },
   ],
   variable: "--font-atkinson", display: "swap",
 });

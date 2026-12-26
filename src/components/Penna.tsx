@@ -31,7 +31,7 @@ export function R() {
   );
 }
 
-export function Ring() {
+export function Facitring() {
   return (
     <svg className="rod-linje facitring" viewBox="0 0 60 60" aria-hidden="true">
       <path pathLength={1} d="M39 5 C23 0 5 11 4 29 C3 47 17 57 32 56 C48 55 57 42 56 27 C55 12 42 3 26 5" />

@@ -4,7 +4,7 @@ export function InteAn({ rubrik, children }: { rubrik: string; children: ReactNo
   return (
     <section className="ark mx-auto max-w-[680px]">
       <header className="arkhuvud"><h1 className="arkrubrik">{rubrik}</h1></header>
-      <div className="px-5 py-6">{children}</div>
+      <div className="p-6">{children}</div>
     </section>
   );
 }

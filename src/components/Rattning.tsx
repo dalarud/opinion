@@ -37,7 +37,7 @@ export function Rattning({ id, antalRader, fot, children }: { id: string; antalR
       <div className="arkfot">
         {fot}
         <button
-          type="button" className="textknapp mt-2"
+          type="button" className="textknapp"
           onClick={(e) => { e.stopPropagation(); setRitar(false); spara(nyckel, null); ref.current?.scrollIntoView(); }}
         >
           Visa rättningen igen
