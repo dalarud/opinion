@@ -8,6 +8,8 @@ export const amne = pgEnum("amne", ["El", "Politik", "Säkerhet", "Plånboken", 
 
 export const loftesstatus = pgEnum("loftesstatus", ["vantar", "infriat", "delvis", "inte_infriat", "gar_inte_att_avgora"]);
 
+export const sida = pgEnum("sida", ["regering", "opposition"]);
+
 const tid = (namn: string) => timestamp(namn, { withTimezone: true });
 
 export const kuponger = pgTable("kuponger", {
@@ -38,6 +40,9 @@ export const fragor = pgTable("fragor", {
   villFraga: text("vill_fraga"),
   /** Vilket tror-svar som betyder att det man vill ska hända blir av. */
   villBlirAv: valEnum("vill_blir_av"),
+  /** Vem frågan handlar om. Används bara i redaktionens balansvy. */
+  parti: text(),
+  sida: sida(),
 }, (t) => [
   unique().on(t.kupongId, t.nummer),
   check("vill_hel", sql`(${t.villFraga} is null) = (${t.villBlirAv} is null)`),
@@ -109,6 +114,7 @@ export const loften = pgTable("loften", {
   person: text().notNull(),
   roll: text().notNull(),
   parti: text(),
+  sida: sida(),
   amne: amne().notNull(),
   /** Ordagrant citat, eller redaktionens referat om arCitat är falskt. */
   lofte: text().notNull(),
@@ -125,6 +131,8 @@ export const loften = pgTable("loften", {
   /** Den omnämndas eget svar, publiceras vid posten. */
   svar: text(),
   fragaId: integer("fraga_id").references(() => fragor.id),
+  /** Dagen löftet publicerades här. */
+  publicerad: date(),
   /** Visas bara på utkast. */
   anteckning: text(),
   testdata: boolean().notNull().default(false),
@@ -132,3 +140,20 @@ export const loften = pgTable("loften", {
   check("avgjort_har_datum", sql`(${t.status} = 'vantar') = (${t.avgjort} is null)`),
   check("avgjort_har_motivering", sql`${t.status} = 'vantar' or ${t.motivering} is not null`),
 ]);
+
+/** Ändrat facit syns öppet med datum och skäl. */
+export const rattelser = pgTable("rattelser", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  fragaId: integer("fraga_id").references(() => fragor.id),
+  lofteId: integer("lofte_id").references(() => loften.id),
+  datum: date().notNull(),
+  text: text().notNull(),
+}, (t) => [check("rattelse_hor_till_en", sql`(${t.fragaId} is null) <> (${t.lofteId} is null)`)]);
+
+/** Vad redaktionen har gjort. Går bara att lägga till i. Aldrig något om deltagare. */
+export const redaktionslogg = pgTable("redaktionslogg", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  tid: tid("tid").notNull(),
+  handelse: text().notNull(),
+  galler: text().notNull(),
+});

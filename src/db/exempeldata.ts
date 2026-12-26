@@ -186,7 +186,7 @@ const prova = { ...testa, person: "Prova Provén", roll: "oppositionsråd i Exem
 
 const LOFTEN: Lofte[] = [
   {
-    slug: "kristersson-flaskhalsintakterna", person: "Ulf Kristersson", roll: "statsminister", parti: "M", amne: "El",
+    slug: "kristersson-flaskhalsintakterna", person: "Ulf Kristersson", roll: "statsminister", parti: "M", sida: "regering", amne: "El",
     lofte: "Vi kommer använda dem för att kompensera svenska företag och hushåll.", arCitat: true,
     datum: "2026-12-21", kalla: "TV4",
     kallaUrl: "https://www.tv4.se/artikel/2aCjJy8lwvF6pipTFUhe4/kristerssons-beskedet-till-elkonsumenter-manga-tiotals-miljarder-aer-saekrade",

@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, inArray, lte } from "drizzle-orm";
 import type { Db } from "@/db/lokal";
-import { facit, fragor, inlamningar, kuponger, svarsval, trorSvar, villRaknare } from "@/db/schema";
+import { facit, fragor, inlamningar, kuponger, rattelser, svarsval, trorSvar, villRaknare } from "@/db/schema";
 import { folketsVal, modigtRatt, procent, raknaPoang, VALORDNING, type Antal, type Poang, type Utfall, type Val } from "./rattning";
 import { datum, veckospann } from "./tid";
 import { villresultat, type Villresultat } from "./vill";
@@ -28,6 +28,8 @@ export type Radresultat = {
   vadHande: string | null;
   facitUrl: string | null;
   modigt: boolean;
+  /** Datum för senaste ändringen av facit, om det har rättats. */
+  rattades: string | null;
   vill: (Villresultat & { trorBlirAv: number }) | null;
 };
 
@@ -83,6 +85,7 @@ export async function byggKupongvy(db: Db, kupong: Kupongrad, deltagareId: strin
   const utfall = new Map<number, Utfall>();
   const vadHande = new Map<number, string | null>();
   const facitUrl = new Map<number, string | null>();
+  const rattades = new Map<number, string>();
   let raknare: (typeof villRaknare.$inferSelect)[] = [];
   let deltagarantal: number | null = null;
 
@@ -98,6 +101,7 @@ export async function byggKupongvy(db: Db, kupong: Kupongrad, deltagareId: strin
     raknare = await db.select().from(villRaknare).where(inArray(villRaknare.fragaId, ids));
     const [n] = await db.select({ n: count() }).from(inlamningar).where(eq(inlamningar.kupongId, kupong.id));
     deltagarantal = n?.n ?? 0;
+    for (const r of await db.select().from(rattelser).where(inArray(rattelser.fragaId, ids)).orderBy(asc(rattelser.id))) rattades.set(r.fragaId!, r.datum);
     for (const f of await db.select().from(facit).where(inArray(facit.fragaId, ids))) {
       utfall.set(f.fragaId, f.struken || !f.ratt ? { struken: true } : { struken: false, ratt: f.ratt });
       vadHande.set(f.fragaId, f.vadHande);
@@ -128,6 +132,7 @@ export async function byggKupongvy(db: Db, kupong: Kupongrad, deltagareId: strin
       facit: utfall.get(f.id) ?? null,
       vadHande: vadHande.get(f.id) ?? null,
       facitUrl: facitUrl.get(f.id) ?? null,
+      rattades: rattades.get(f.id) ?? null,
       modigt: modigtRatt(mitt, utfall.get(f.id), a),
       vill: visaFolket && f.villBlirAv
         ? { ...villresultat(raknare.filter((r) => r.fragaId === f.id), f.villBlirAv), trorBlirAv: andel[f.villBlirAv] ?? 0 }

@@ -250,6 +250,29 @@
   .brodtext { max-width: 34rem; font-size: 1.125rem; }
   .utfall { font-family: var(--font-rubrik); font-weight: 700; font-size: 1.75rem; line-height: 1.1; letter-spacing: -0.03em; color: var(--rod); }
 
+  /* Redaktionen */
+  .redaktion .rubrik { font-size: clamp(2rem, 9vw, 2.75rem); }
+  .redmeny button { min-height: 2.75rem; color: var(--dampad); }
+  .redmeny button:hover { text-decoration: underline; }
+  .redpost { display: grid; gap: 0.25rem; justify-items: start; padding: 1rem var(--indrag); border-top: 1px solid var(--linje); }
+  .redpost-rad { border-top: 0; }
+  .redpost .fraga { font-size: 1.125rem; text-decoration-color: var(--linje); }
+  .redform { display: grid; gap: 1.25rem; }
+  .redfel { font-weight: 500; padding: 0.75rem 1rem; border-radius: 8px; background: color-mix(in srgb, var(--dampad) 16%, transparent); }
+  .redfalt { display: grid; gap: 0.25rem; align-content: end; min-width: 0; }
+  .redfalt label { font-weight: 500; }
+  .redfalt :is(input, select, textarea) { width: 100%; min-height: 3rem; padding: 0.625rem 0.75rem; border: 1px solid var(--kantlinje); border-radius: 8px; background: var(--ruta); color: var(--text); font-size: 1rem; line-height: 1.5; }
+  .redfalt textarea { resize: vertical; }
+  .redfalt option { background: var(--ark); color: var(--text); }
+  .redrad { display: grid; gap: 1.25rem 0.75rem; }
+  .kryssruta { display: grid; grid-template-columns: 1.5rem 1fr; gap: 0.75rem; }
+  .kryssruta input { width: 1.5rem; height: 1.5rem; accent-color: var(--bla); }
+  .tabell { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .tabell caption { text-align: left; font-family: var(--font-rubrik); font-weight: 700; font-size: 1.25rem; padding-bottom: 0.5rem; }
+  .tabell :is(th, td) { padding: 0.5rem 0; text-align: right; font-weight: 400; border-top: 1px solid var(--linje); }
+  .tabell thead th { color: var(--dampad); font-size: 0.875rem; border: 0; }
+  .tabell th:first-child { text-align: left; }
+
   /* Pennorna */
   .strack { fill: none; stroke: #fff; stroke-linecap: round; stroke-linejoin: round; }
   .kryss, .facitring { position: absolute; overflow: visible; pointer-events: none; }
@@ -311,6 +334,10 @@
     .filter { grid-template-columns: 1fr 1fr 1fr auto; } .filter-sok { grid-template-columns: minmax(0, 1fr) auto; }
     .mellanrubrik { font-size: 2.125rem; padding-block: 4rem 1.75rem; }
     .avsnitt { padding-block: 2.5rem; }
+    .redaktion .rubrik { font-size: 3.25rem; }
+    .redaktion .nummer { top: 1rem; }
+    .redrad { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+    .redfalt-smal:not(.redrad > *) { max-width: 20rem; }
     .affisch article { padding-block: 3.5rem 3rem; }
     .affisch .avstand { font-size: 5rem; }
     .affisch h3 { font-size: 1.4375rem; line-height: 1.25; }

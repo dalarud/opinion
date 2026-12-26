@@ -27,6 +27,12 @@ function mandag(ar: number, vecka: number): Date {
   return new Date(Date.UTC(ar, 0, 4 - veckodag + (vecka - 1) * 7));
 }
 
+/** Har året en sådan ISO-vecka? Vecka 53 finns bara vissa år. */
+export function finnsVecka(ar: number, vecka: number): boolean {
+  if (!Number.isInteger(ar) || !Number.isInteger(vecka) || ar < 2026 || ar > 2100 || vecka < 1 || vecka > 53) return false;
+  return vecka < 53 || mandag(ar, 53).getTime() < mandag(ar + 1, 1).getTime();
+}
+
 export type Veckotider = { oppnar: Date; laser: Date; klar: Date };
 
 /** Öppnar torsdag 12.00 veckan före, låses måndag 08.00, klar söndag 20.00. */
@@ -73,4 +79,15 @@ export function langtDatum(dag: string): string {
 /** "14 januari" */
 export function datum(t: Date): string {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: ZON, day: "numeric", month: "long" }).format(t);
+}
+
+/** Närmaste vecka som inte har börjat och inte redan finns i listan. */
+export function nastaVecka(nu: Date, finns: { ar: number; vecka: number }[]): { ar: number; vecka: number } {
+  let ar = Number(dagIDag(nu).slice(0, 4));
+  let vecka = 1;
+  while (veckotider(ar, vecka).laser <= nu || finns.some((f) => f.ar === ar && f.vecka === vecka)) {
+    vecka++;
+    if (!finnsVecka(ar, vecka)) { ar++; vecka = 1; }
+  }
+  return { ar, vecka };
 }

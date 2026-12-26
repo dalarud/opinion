@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import type { Kupongvy, Rad, Radresultat } from "@/lib/kupong";
+import { langtDatum } from "@/lib/tid";
 import { Avgors, Radnummer } from "./Ark";
 import { Facitring, Kryss, R } from "./Penna";
 
@@ -68,6 +69,7 @@ export function Resultatrader({ kupong }: { kupong: Kupongvy }) {
                 {fick && <span className="sr-only">{fick}.</span>}
                 {rattVal && <p className="blev">Det blev: {rad.val.find((v) => v.val === rattVal)?.text}</p>}
                 {res.facit?.struken && <p className="facittext">Struken. Det gick inte att avgöra.</p>}
+                {res.rattades && <p className="fin mt-2">Facit rättades {langtDatum(res.rattades)}.</p>}
                 {res.modigt && <p className="facittext">Modigt rätt. Färre än var femte trodde som du.</p>}
                 {res.vadHande && <p className="vad-hande">{res.vadHande}</p>}
               </div>

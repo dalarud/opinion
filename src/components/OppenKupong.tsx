@@ -29,9 +29,9 @@ function tolka(raw: string | null | undefined, rader: Rad[]): Utkast {
   }
 }
 
-export function OppenKupong({ kupong }: { kupong: Kupongvy }) {
+export function OppenKupong({ kupong, forhandsvisning = false }: { kupong: Kupongvy; forhandsvisning?: boolean }) {
   const router = useRouter();
-  const nyckel = `kupong-${kupong.id}`;
+  const nyckel = `${forhandsvisning ? "forhand" : "kupong"}-${kupong.id}`;
   const raw = useLagrat(nyckel);
   const { svar, vill } = useMemo(() => tolka(raw, kupong.rader), [raw, kupong.rader]);
   const [senast, setSenast] = useState<string | null>(null);
@@ -85,7 +85,7 @@ export function OppenKupong({ kupong }: { kupong: Kupongvy }) {
   if (lage === "klar") return <p className="p-6" role="status">Inlämnat. Facit kommer under veckan.</p>;
 
   return (
-    <form onSubmit={(e) => { e.preventDefault(); if (klar) dialog.current?.showModal(); }}>
+    <form onSubmit={(e) => { e.preventDefault(); if (klar && !forhandsvisning) dialog.current?.showModal(); }}>
       <ol>
         {kupong.rader.map((rad) => (
           <li key={rad.id} className="rad">
@@ -149,7 +149,7 @@ export function OppenKupong({ kupong }: { kupong: Kupongvy }) {
         </span>
         {fel && <p role="alert" className="w-full">{fel}</p>}
         <p aria-live="polite" className="siffror">{antal} av {kupong.rader.length} ifyllda</p>
-        <button type="submit" className="knapp" disabled={!klar}>Lämna in</button>
+        <button type="submit" className="knapp" disabled={!klar || forhandsvisning}>Lämna in</button>
       </div>
 
       <dialog ref={dialog} aria-labelledby="lamna-in-rubrik" className="kontrollfraga" onCancel={(e) => { if (lage === "skickar") e.preventDefault(); }}>

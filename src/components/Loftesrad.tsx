@@ -34,6 +34,7 @@ export function Loftesrad({ l, idag, niva: Rubrik = "h2" }: { l: Lofte; idag: st
           <p className="fin">Räknas som infriat: {l.kriterium}{!vantar && ` Senast ${langtDatum(l.senast)}.`}</p>
           {l.fragaSlug && <p className="fin"><Link href={`/fraga/${l.fragaSlug}`}>Se frågan i kupongen</Link></p>}
         </div>
+        {l.rattelser.map((r) => <p key={r.datum + r.text} className="lofte-svar fin">Rättat {langtDatum(r.datum)}. {r.text}</p>)}
         {l.svar && <p className="lofte-svar"><span className="font-medium">Svar från {l.person}:</span> {l.svar}</p>}
       </article>
     </li>

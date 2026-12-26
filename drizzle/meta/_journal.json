@@ -29,6 +29,20 @@
       "when": 1798306433748,
       "tag": "0003_las_loften",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798308363167,
+      "tag": "0004_redaktion",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798308363767,
+      "tag": "0005_las_logg",
+      "breakpoints": true
     }
   ]
 }

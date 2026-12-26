@@ -14,6 +14,10 @@ Sajten startar i testläge med påhittade svar. Klockan står på söndag 10 jan
 - **Börja om från början** längst ner på sidan tar bort din inlämning så att du kan prova igen.
 - `npm run borja-om` tömmer hela testdatabasen. Stoppa sajten först med Ctrl + C.
 
+## Redaktionen
+
+Gå till http://localhost:3000/redaktion. På din egen dator är lösenordet `testa-redaktionen`. I drift sätter du ett eget i miljövariabeln `REDAKTION_LOSENORD`, minst 16 tecken. Utan det är redaktionen stängd. Byter du lösenord loggas alla ut.
+
 I drift ska miljövariabeln `SAJT_URL` innehålla sajtens adress, så att delningsbilderna får rätt länk.
 
 Reglerna finns i `CLAUDE.md` och hela beskrivningen i `SPEC.md`.

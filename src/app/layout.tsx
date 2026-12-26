@@ -65,7 +65,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
         </header>
         <main id="innehall">{children}</main>
         <footer className="sidfot">
-          {testlage() && <Testrad klocka={klockslag(nu())} />}
+          {testlage() && <><Testrad klocka={klockslag(nu())} /><p className="testrad"><Link href="/redaktion">Till redaktionen</Link></p></>}
           <p>Gratis. Inga pengar, inga priser. <Link href="/om">Om Folkfacit</Link></p>
         </footer>
       </body>

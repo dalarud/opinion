@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, inArray, lte, sql } from "drizzle-orm";
 import type { Db } from "@/db/lokal";
-import { amne as amneEnum, facit, fragor, kuponger, svarsval, trorSvar, uppfoljningar } from "@/db/schema";
+import { amne as amneEnum, facit, fragor, kuponger, rattelser, svarsval, trorSvar, uppfoljningar } from "@/db/schema";
 import { byggKupongvy, type Kupongvy, type Rad, type Radresultat } from "./kupong";
 
 export const AMNEN = amneEnum.enumValues;
@@ -44,7 +44,7 @@ export async function hamtaArkiv(db: Db, nu: Date, visaUtkast: boolean, f: { sok
   };
 }
 
-export type Fragevy = { kupong: Kupongvy; rad: Rad; res: Radresultat; senare: { datum: string; text: string; kallaUrl: string | null }[] };
+export type Fragevy = { kupong: Kupongvy; rad: Rad; res: Radresultat; senare: { datum: string; text: string; kallaUrl: string | null }[]; rattelser: { datum: string; text: string }[] };
 
 export async function hamtaFraga(db: Db, slug: string, deltagareId: string | null, nu: Date, visaUtkast: boolean): Promise<Fragevy | null> {
   const [t] = await db.select({ fragaId: fragor.id, kupong: kuponger }).from(fragor)
@@ -54,7 +54,8 @@ export async function hamtaFraga(db: Db, slug: string, deltagareId: string | nul
   const kupong = await byggKupongvy(db, t.kupong, deltagareId, nu);
   const senare = await db.select({ datum: uppfoljningar.datum, text: uppfoljningar.text, kallaUrl: uppfoljningar.kallaUrl })
     .from(uppfoljningar).where(eq(uppfoljningar.fragaId, t.fragaId)).orderBy(asc(uppfoljningar.datum));
-  return { kupong, rad: kupong.rader.find((r) => r.id === t.fragaId)!, res: kupong.resultat[t.fragaId]!, senare };
+  const ratt = await db.select({ datum: rattelser.datum, text: rattelser.text }).from(rattelser).where(eq(rattelser.fragaId, t.fragaId)).orderBy(asc(rattelser.id));
+  return { kupong, rad: kupong.rader.find((r) => r.id === t.fragaId)!, res: kupong.resultat[t.fragaId]!, senare, rattelser: ratt };
 }
 
 /** "ja", "dyrare": svaret så att det går att läsa mitt i en mening. */

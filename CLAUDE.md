@@ -2,7 +2,7 @@
 
 Svensk webbapp där folk tippar nästa vecka och får facit. Hela beskrivningen finns i `SPEC.md`; läs den innan du bygger något nytt. Ägaren är inte programmerare: förklara kort på vanlig svenska, välj själv i tekniska frågor och fråga bara om det som påverkar användaren, kostnaden eller lagen.
 
-Bygg i etapperna i `SPEC.md` avsnitt 11 och stanna efter varje etapp. **Klart: etapp 1, och etapp 2 inklusive den publika löftessidan (flyttad från etapp 4 på ägarens begäran). Näst på tur: etapp 3.**
+Bygg i etapperna i `SPEC.md` avsnitt 11 och stanna efter varje etapp. **Klart: etapp 1, och etapp 2 inklusive den publika löftessidan (flyttad från etapp 4 på ägarens begäran). Etapp 4 är också klar, byggd före etapp 3. Näst på tur: etapp 3 (ligor).**
 
 ## Syfte (ägarens förtydligande, går före SPEC.md avsnitt 5)
 Folkfacit ska skapa öppenhet om vad makthavare lovar och vad som pågår hos myndigheter. Folk är med i spelet och påminns om vad som stämde och vad som inte gjorde det. Känslan ska vara ett opinionsinstitut, inte en skola. Resultaten får ändå aldrig kallas opinionsundersökning eller beskrivas som representativa.
@@ -22,6 +22,11 @@ Folkfacit ska skapa öppenhet om vad makthavare lovar och vad som pågår hos my
 - Logga aldrig innehållet i en inlämning. Databasfel innehåller svaren, så logga inte felobjektet. Ingen databaslogger.
 - Vill visas först vid 100 svar, korstabellen när varje grupp har minst 30.
 - Inga IP-adresser, spårare, annonser eller externa typsnitt. Åldersgräns 13 år.
+
+## Redaktionen
+- Varje sida och varje åtgärd under `/redaktion` börjar med `kravRedaktor()`. Reglerna ligger i `src/lib/redaktion.ts`, inte i sidorna.
+- Allt som publiceras, rättas eller ändras i facit skrivs i `redaktionslogg`, aldrig något om deltagare. Loggen och `rattelser` går bara att lägga till i (triggers).
+- Ett ändrat utfall kräver en rättelse med skäl. Inloggningens sluttid använder riktig tid, inte `nu()`.
 
 ## Teknik (avsnitt 8)
 - Next.js App Router, strikt TypeScript, Tailwind, Drizzle. PGlite lokalt, Postgres i EU i drift.

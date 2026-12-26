@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Fragesida({ params }: Props) {
   const f = await hamta((await params).slug);
   if (!f) notFound();
-  const { kupong, rad, res, senare } = f;
+  const { kupong, rad, res, senare, rattelser } = f;
   const blev = blevText(rad, res);
   return (
     <div className="spalt">
@@ -41,6 +41,12 @@ export default async function Fragesida({ params }: Props) {
         {!res.facit && <p>Inte avgjord än.</p>}
         {rad.forklaring && <p>{rad.forklaring}</p>}
       </Sidhuvud>
+      {rattelser.length > 0 && (
+        <section className="avsnitt">
+          <h2>Rättelse</h2>
+          {rattelser.map((r) => <p key={r.datum + r.text} className="brodtext">{langtDatum(r.datum)}: {r.text}</p>)}
+        </section>
+      )}
       <section className="avsnitt">
         <h2>Vi trodde</h2>
         {res.folket ? (
