@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import Link from "next/link";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
+import { Bakgrund } from "@/components/Bakgrund";
 import { Ljusvaxlare, Meny } from "@/components/Meny";
 import { Understrykning } from "@/components/Penna";
 import { Testrad } from "@/components/Testrad";
@@ -32,7 +33,7 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#DFE7E2" },
+    { media: "(prefers-color-scheme: light)", color: "#DBE5DF" },
     { media: "(prefers-color-scheme: dark)", color: "#141D19" },
   ],
 };
@@ -49,6 +50,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
         <noscript><style>{".rattning{--dolt:0;--synligt:1}"}</style></noscript>
       </head>
       <body>
+        <Bakgrund />
         <div className="marginal" aria-hidden="true" />
         <a href="#innehall" className="hoppa">Hoppa till innehållet</a>
         <header className="sidhuvud">

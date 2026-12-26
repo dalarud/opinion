@@ -31,7 +31,7 @@ Folkfacit ska skapa öppenhet om vad makthavare lovar och vad som pågår hos my
 - Servern kontrollerar låsning, giltiga val och dubbletter. Nycklar bara i miljövariabler.
 - Publicera inget och skapa inga konton utan att fråga.
 - WCAG 2.2 AA, tangentbord och skärmläsare. Information bärs aldrig bara av färg.
-- Formen: ett institut som granskar, med pennan som accent. Inga ord som "prov" i gränssnittet och inget rutpapper. Inga svarta ramar eller lådor. Dämpad dimma i bakgrunden, ett halvgenomskinligt ark ovanpå och frostade lister (`.frost`), aldrig kritvitt. Marginalen är dimman bredvid arket, med nummer och ämne. En rad fakta under rubriken, källa och datum synliga på varje rad, folkets staplar med mätskala, gul affischyta för vad folk vill och helblå list när allt är ifyllt. 1/X/2 står alltid i samma tre spalter. Pennstreck ritas med `src/lib/penna.ts`. Inga skuggor eller ikoner.
+- Formen: ett institut som granskar, med pennan som accent. Inga ord som "prov" i gränssnittet och inget rutpapper. Inga svarta ramar eller lådor. Under hela sidan ligger stora oskarpa penndrag i grågrönt (`Bakgrund.tsx`) som ska skymta genom ett halvgenomskinligt ark och frostade lister (`.frost`), aldrig kritvitt. Marginalen är dimman bredvid arket, med nummer och ämne. En rad fakta under rubriken, källa och datum synliga på varje rad, folkets staplar med mätskala, gul affischyta för vad folk vill och helblå list när allt är ifyllt. 1/X/2 står alltid i samma tre spalter. Pennstreck ritas med `src/lib/penna.ts`. Inga skuggor eller ikoner.
 - Blå = du, gul = folket, röd = facit. Aldrig till något annat. Rätt markeras med R, inte bock.
 - Ändra `src/db/schema.ts`, kör sedan `npm run db:generate`. Ändra aldrig en gammal migrering.
 

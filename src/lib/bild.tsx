@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { DRAG } from "@/components/Penna";
 
 /** Delningsbilder, 1200 × 630. Samma färger som ljusa läget i globals.css. */
-export const FARG = { dimma: "#dfe7e2", ark: "#f8fbf9", text: "#161a1d", dampad: "#47524c", linje: "#c3cfc8", gul: "#ffe94d", rod: "#b81825" };
+export const FARG = { dimma: "#dbe5df", ark: "#f8fbf9", text: "#161a1d", dampad: "#414c46", linje: "#c3cfc8", gul: "#ffe94d", rod: "#a01019" };
 
 const typsnitt = Promise.all(["familjen-grotesk-700", "atkinson-hyperlegible-next-500"].map((n) => readFile(join(process.cwd(), "src/assets", `${n}.woff`))));
 

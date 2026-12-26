@@ -4,34 +4,35 @@
 :root {
   color-scheme: light;
   /* Dimma bakom, frostat glas ovanpå. --ark är samma ljus men helt tätt. */
-  --bakgrund: #dfe7e2;
-  --dimma-1: #f1f5f2;
-  --dimma-2: #cfdbd5;
-  --glas: rgb(251 253 252 / 0.62);
-  --list: rgb(238 244 240 / 0.9);
+  --bakgrund: #dbe5df;
+  --dimma-1: #eef4f0;
+  --dimma-2: #cbd9d1;
+  --motiv: #b9ccc1;
+  --glas: rgb(250 253 251 / 0.36);
+  --list: rgb(232 240 235 / 0.86);
   --ark: #f8fbf9;
-  --rutnat: #cdd9d2;
+  --rutnat: rgb(22 26 29 / 0.16);
   --kantlinje: #74827b;
-  --ruta: rgb(255 255 255 / 0.75);
+  --ruta: rgb(255 255 255 / 0.6);
   --text: #161a1d;
-  --dampad: #47524c;
+  --dampad: #414c46;
   --bla: #1b2f9e;
   --gul: #ffe94d;
-  --rod: #b81825;
+  --rod: #a01019;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema="ljust"]) {
     color-scheme: dark;
-    --bakgrund: #141d19; --dimma-1: #1f2f28; --dimma-2: #101714; --glas: rgb(44 64 55 / 0.5); --list: rgb(26 38 33 / 0.91);
-    --ark: #1d2b25; --rutnat: #35493f; --kantlinje: #84968d; --ruta: rgb(255 255 255 / 0.05); --text: #edf3ee;
-    --dampad: #b3c1b9; --bla: #a9bcff; --gul: #5e5711; --rod: #ff8a8a;
+    --bakgrund: #141d19; --dimma-1: #1f2f28; --dimma-2: #101714; --motiv: #2d473a; --glas: rgb(38 55 47 / 0.36); --list: rgb(26 38 33 / 0.87);
+    --ark: #1d2b25; --rutnat: rgb(237 243 238 / 0.16); --kantlinje: #84968d; --ruta: rgb(255 255 255 / 0.05); --text: #edf3ee;
+    --dampad: #b3c1b9; --bla: #a9bcff; --gul: #5e5711; --rod: #ff9f9f;
   }
 }
 :root[data-tema="morkt"] {
   color-scheme: dark;
-  --bakgrund: #141d19; --dimma-1: #1f2f28; --dimma-2: #101714; --glas: rgb(44 64 55 / 0.5); --list: rgb(26 38 33 / 0.91);
-    --ark: #1d2b25; --rutnat: #35493f; --kantlinje: #84968d; --ruta: rgb(255 255 255 / 0.05); --text: #edf3ee;
-    --dampad: #b3c1b9; --bla: #a9bcff; --gul: #5e5711; --rod: #ff8a8a;
+  --bakgrund: #141d19; --dimma-1: #1f2f28; --dimma-2: #101714; --motiv: #2d473a; --glas: rgb(38 55 47 / 0.36); --list: rgb(26 38 33 / 0.87);
+    --ark: #1d2b25; --rutnat: rgb(237 243 238 / 0.16); --kantlinje: #84968d; --ruta: rgb(255 255 255 / 0.05); --text: #edf3ee;
+    --dampad: #b3c1b9; --bla: #a9bcff; --gul: #5e5711; --rod: #ff9f9f;
 }
 
 @theme inline {
@@ -57,11 +58,6 @@
   }
   html { scroll-padding: 1rem 0 9rem; -webkit-text-size-adjust: 100%; }
   html { background: var(--bakgrund); }
-  /* Stora mjuka fält som skymtar genom arket. Fast läge, så att de ligger kvar när man skrollar. */
-  body::before { content: ""; position: fixed; inset: 0; z-index: -1; background:
-    radial-gradient(60vmax 50vmax at 0% 10%, var(--dimma-2), transparent 70%),
-    radial-gradient(50vmax 60vmax at 45% 100%, var(--dimma-2), transparent 70%),
-    radial-gradient(55vmax 45vmax at 95% 0%, var(--dimma-1), transparent 70%), var(--bakgrund); }
   body { position: relative; min-height: 100vh; color: var(--text); font-family: var(--font-sans); font-size: 1rem; line-height: 1.5; }
   a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
   button { cursor: pointer; }
@@ -75,6 +71,14 @@
   .fin { color: var(--dampad); font-size: 0.875rem; line-height: 1.5; }
   .hoppa { position: absolute; left: -999px; z-index: 40; background: var(--ark); padding: 0.75rem 1rem; }
   .hoppa:focus { left: 0.5rem; top: 0.5rem; }
+
+  /* Bakgrunden ligger still medan sidan glider ovanpå. Kornet är glasets yta. */
+  .bakgrund { position: fixed; inset: 0; z-index: -1; overflow: hidden; background:
+    radial-gradient(60vmax 50vmax at 0% 10%, var(--dimma-2), transparent 70%),
+    radial-gradient(55vmax 45vmax at 95% 0%, var(--dimma-1), transparent 70%), var(--bakgrund); }
+  .bakgrund svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--motiv); filter: blur(clamp(14px, 2.2vmax, 36px)); }
+  .bakgrund::after { content: ""; position: absolute; inset: 0; opacity: 0.16; mix-blend-mode: soft-light;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='k'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23k)'/%3E%3C/svg%3E"); }
 
   /* Ett frostat ark. Kanten mot dimman är marginalen, ingen linje behövs. */
   .marginal { position: absolute; inset: 0 0 0 var(--kant); max-width: var(--spalt); background: var(--glas); }
@@ -338,5 +342,6 @@
   /* Den som har stängt av genomskinlighet får täta ytor */
   @media (prefers-reduced-transparency: reduce) {
     :root { --glas: var(--ark); --list: var(--ark); }
+    .bakgrund > svg, .bakgrund::after { display: none; }
   }
 }
