@@ -1,0 +1,69 @@
+import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
+import Link from "next/link";
+import { connection } from "next/server";
+import type { ReactNode } from "react";
+import { Ljusvaxlare, Meny } from "@/components/Meny";
+import { Testrad } from "@/components/Testrad";
+import { nu, testlage } from "@/lib/miljo";
+import { klockslag } from "@/lib/tid";
+import "./globals.css";
+
+const grotesk = localFont({
+  src: "../../node_modules/@fontsource/familjen-grotesk/files/familjen-grotesk-latin-700-normal.woff2",
+  weight: "700", variable: "--font-grotesk", display: "swap",
+});
+const atkinson = localFont({
+  src: [
+    { path: "../../node_modules/@fontsource/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-400-normal.woff2", weight: "400" },
+    { path: "../../node_modules/@fontsource/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-700-normal.woff2", weight: "700" },
+  ],
+  variable: "--font-atkinson", display: "swap",
+});
+
+export const metadata: Metadata = {
+  title: { default: "Folkfacit", template: "%s · Folkfacit" },
+  description: "Tippa nästa vecka, säg vad du vill ska hända och se på söndag hur det gick.",
+};
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#E9EFEA" },
+    { media: "(prefers-color-scheme: dark)", color: "#17211D" },
+  ],
+};
+
+// Körs före första målningen så att sidan inte blinkar i fel läge.
+const TEMA = `try{var t=localStorage.getItem("tema");if(t==="ljust"||t==="morkt")document.documentElement.dataset.tema=t}catch(e){}`;
+
+export default async function Layout({ children }: { children: ReactNode }) {
+  await connection();
+  return (
+    <html lang="sv" className={`${grotesk.variable} ${atkinson.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: TEMA }} />
+        <noscript><style>{".rattning{--dolt:0;--synligt:1}"}</style></noscript>
+      </head>
+      <body>
+        <a href="#innehall" className="hoppa">Hoppa till innehållet</a>
+        <header className="sidhuvud">
+          <div>
+            <Link href="/" className="ordmarke" aria-label="Folkfacit, till startsidan">
+              <span className="folk">Folk</span>
+              <span className="facit">
+                facit
+                <svg viewBox="0 0 60 8" preserveAspectRatio="none" aria-hidden="true"><path d="M2 5 C16 2 31 7 58 3" /></svg>
+              </span>
+            </Link>
+            <Meny />
+            <Ljusvaxlare />
+          </div>
+        </header>
+        <main id="innehall">{children}</main>
+        <footer className="sidfot">
+          {testlage() && <Testrad klocka={klockslag(nu())} />}
+          <p>Gratis. Inga pengar, inga priser. <Link href="/om">Om Folkfacit</Link></p>
+        </footer>
+      </body>
+    </html>
+  );
+}

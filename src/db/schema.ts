@@ -1,0 +1,91 @@
+import { boolean, foreignKey, integer, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid, check } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+
+export const valEnum = pgEnum("val", ["1", "X", "2"]);
+export const villEnum = pgEnum("vill", ["ja", "nej", "vet_inte"]);
+export const kupongstatus = pgEnum("kupongstatus", ["utkast", "publicerad"]);
+export const amne = pgEnum("amne", ["El", "Politik", "Säkerhet", "Plånboken", "Väder", "Kultur"]);
+
+const tid = (namn: string) => timestamp(namn, { withTimezone: true });
+
+export const kuponger = pgTable("kuponger", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  ar: integer().notNull(),
+  vecka: integer().notNull(),
+  status: kupongstatus().notNull().default("utkast"),
+  oppnar: tid("oppnar").notNull(),
+  laser: tid("laser").notNull(),
+  klar: tid("klar").notNull(),
+  /** Svaren (och ev. facit) är påhittade och ska märkas i gränssnittet. */
+  testdata: boolean().notNull().default(false),
+}, (t) => [unique().on(t.ar, t.vecka)]);
+
+/** Fråga och facitregel låses av en trigger när kupongen är publicerad. */
+export const fragor = pgTable("fragor", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  kupongId: integer("kupong_id").notNull().references(() => kuponger.id),
+  nummer: integer().notNull(),
+  slug: text().notNull().unique(),
+  fraga: text().notNull(),
+  forklaring: text(),
+  amne: amne().notNull(),
+  facitregel: text().notNull(),
+  kalla: text().notNull(),
+  kallaUrl: text("kalla_url"),
+  avgors: tid("avgors").notNull(),
+  villFraga: text("vill_fraga"),
+  /** Vilket tror-svar som betyder att det man vill ska hända blir av. */
+  villBlirAv: valEnum("vill_blir_av"),
+}, (t) => [
+  unique().on(t.kupongId, t.nummer),
+  check("vill_hel", sql`(${t.villFraga} is null) = (${t.villBlirAv} is null)`),
+]);
+
+export const svarsval = pgTable("svarsval", {
+  fragaId: integer("fraga_id").notNull().references(() => fragor.id),
+  val: valEnum().notNull(),
+  text: text().notNull(),
+}, (t) => [primaryKey({ columns: [t.fragaId, t.val] })]);
+
+/** Bara ett slumpat id. Inget namn, ingen e-post, ingen tidpunkt. */
+export const deltagare = pgTable("deltagare", {
+  id: uuid().primaryKey(),
+  testdata: boolean().notNull().default(false),
+});
+
+/** Att någon har lämnat in. Med avsikt utan tidpunkt. */
+export const inlamningar = pgTable("inlamningar", {
+  deltagareId: uuid("deltagare_id").notNull().references(() => deltagare.id, { onDelete: "cascade" }),
+  kupongId: integer("kupong_id").notNull().references(() => kuponger.id),
+}, (t) => [primaryKey({ columns: [t.deltagareId, t.kupongId] })]);
+
+export const trorSvar = pgTable("tror_svar", {
+  deltagareId: uuid("deltagare_id").notNull().references(() => deltagare.id, { onDelete: "cascade" }),
+  fragaId: integer("fraga_id").notNull(),
+  val: valEnum().notNull(),
+}, (t) => [
+  primaryKey({ columns: [t.deltagareId, t.fragaId] }),
+  foreignKey({ columns: [t.fragaId, t.val], foreignColumns: [svarsval.fragaId, svarsval.val] }),
+]);
+
+/** Bara summor. Får aldrig få en kolumn som pekar på en deltagare eller en tidpunkt. */
+export const villRaknare = pgTable("vill_raknare", {
+  fragaId: integer("fraga_id").notNull(),
+  vill: villEnum().notNull(),
+  tror: valEnum().notNull(),
+  antal: integer().notNull().default(0),
+}, (t) => [
+  primaryKey({ columns: [t.fragaId, t.vill, t.tror] }),
+  foreignKey({ columns: [t.fragaId, t.tror], foreignColumns: [svarsval.fragaId, svarsval.val] }),
+]);
+
+export const facit = pgTable("facit", {
+  fragaId: integer("fraga_id").primaryKey().references(() => fragor.id),
+  struken: boolean().notNull().default(false),
+  ratt: valEnum(),
+  vadHande: text("vad_hande"),
+  kallaUrl: text("kalla_url"),
+}, (t) => [
+  foreignKey({ columns: [t.fragaId, t.ratt], foreignColumns: [svarsval.fragaId, svarsval.val] }),
+  check("struken_eller_ratt", sql`${t.struken} = (${t.ratt} is null)`),
+]);
