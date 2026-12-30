@@ -7,3 +7,5 @@
 
 [functions]
   node_bundler = "esbuild"
+  # Prisma läser sin frågemotor som en fil. Den följer inte med av sig själv.
+  included_files = ["node_modules/.prisma/client/*.wasm"]
