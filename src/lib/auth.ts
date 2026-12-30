@@ -5,7 +5,9 @@ const DAYS = 60;
 
 /** Utan lösenord är appen stängd, om man inte uttryckligen valt att köra den öppet på egen dator. */
 export type Access = "open" | "password" | "closed";
-export const access = (): Access => (process.env.APP_PASSWORD ? "password" : process.env.ALLOW_NO_PASSWORD === "1" ? "open" : "closed");
+/** En publicerad app får aldrig vara öppen, även om en lokal inställning råkar följa med. */
+const published = () => !!process.env.CLOUDFLARE || "avtal" in globalThis;
+export const access = (): Access => (process.env.APP_PASSWORD ? "password" : process.env.ALLOW_NO_PASSWORD === "1" && !published() ? "open" : "closed");
 
 const sign = (text: string) => createHmac("sha256", `avtalsagenten:${process.env.APP_PASSWORD}`).update(text).digest("hex");
 const same = (a: string, b: string) => timingSafeEqual(createHmac("sha256", "x").update(a).digest(), createHmac("sha256", "x").update(b).digest());

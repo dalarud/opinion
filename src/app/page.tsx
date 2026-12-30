@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { after } from "next/server";
 import { saveKwh } from "@/app/actions";
 import { AutoRefresh } from "@/components/client";
 import { ActionForm, Input } from "@/components/form";
@@ -9,7 +8,7 @@ import { age, isoDate, kr, priceLine, range, shortDate, today } from "@/lib/form
 import { currentContracts } from "@/lib/plan";
 import { reminders } from "@/lib/reminders";
 import { pagePlan } from "@/lib/session";
-import { runSync, syncRunning } from "@/lib/sync";
+import { syncRunning, syncSoon } from "@/lib/sync";
 
 type Next = { title: string; text: string; href: string; button: string; more?: string };
 
@@ -19,7 +18,7 @@ export default async function Overview() {
   const running = await syncRunning();
   const newest = await db.syncRun.findFirst({ orderBy: { startedAt: "desc" } });
   // Reserv om den schemalagda hämtningen inte har gått.
-  if (!running && process.env.AUTO_SYNC !== "off" && Date.now() - (newest?.startedAt.getTime() ?? 0) > 5 * 3_600_000) after(() => runSync({}));
+  if (!running && Date.now() - (newest?.startedAt.getTime() ?? 0) > 5 * 3_600_000) syncSoon({});
 
   if (!h.contracts.length)
     return (

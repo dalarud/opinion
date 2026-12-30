@@ -2,15 +2,17 @@
 
 En app för den egna ekonomin. Den hämtar dina el- och mobilavtal ur mejlen, jämför dem med marknaden varje dygn och visar vilken kombination av avtal, kampanjer, cashback och kortbonus som ger mest över på 12 till 24 månader. Priserna är riktiga.
 
-## Publicera på Netlify
+## Publicera på Cloudflare
 
-Appen körs med Netlifys egen databas. Migreringarna i `netlify/database/migrations` läggs på vid publicering, och `netlify/functions/sync.mts` hämtar priser varje timme om något är äldre än 20 timmar.
+Gratisnivån räcker. Hela appen och databasen ligger i ett enda Durable Object med lagring i EU (`worker.mjs`). Ett larm hämtar priser varje timme om något är äldre än 20 timmar.
 
-1. Sätt miljövariabeln `APP_PASSWORD` till ett långt lösenord. Utan det svarar appen bara 503.
-2. Kör `npx netlify deploy --build --prod`.
-3. Logga in, svara på fyra frågor och följ sidan Hämta avtal.
+```
+npx wrangler login
+npx wrangler secret put APP_PASSWORD
+npm run publicera
+```
 
-Byter du `APP_PASSWORD` måste du publicera igen. Då loggas alla enheter ut.
+Välj ett långt lösenord. Utan det svarar appen bara 503. Byter du det med samma kommando loggas alla enheter ut. Bygg utan `.env`, så att inget därifrån följer med.
 
 ## Kör på egen dator
 
@@ -20,6 +22,10 @@ docker compose up
 
 Öppna http://localhost:3000. Där behövs inget lösenord, eftersom bara den egna datorn når appen.
 
+## Databasen
+
+SQLite med Prisma. PostgreSQL byttes ut eftersom det inte ryms i gratis drift hos Cloudflare. Samma frågor körs av Nodes inbyggda SQLite lokalt och av Cloudflare i drift, genom `src/lib/sqlite.ts`. Ändra `prisma/schema.prisma`, lägg en ny mapp i `prisma/migrations` och kör `npm run db:generate`. Migreringarna läggs på när appen startar.
+
 ## Så hämtas avtalen
 
 - **Gmail:** sidan Hämta avtal skapar ett skript till Google Apps Script i ditt eget konto. Det läser bara mejl från el- och mobilbolag och Refunder, en gång om dagen, och lämnar in dem med en egen nyckel. Det mejlar dig när det finns ett bättre avtal eller något att göra.
@@ -27,7 +33,7 @@ docker compose up
 
 Avtalen tolkas med fasta regler i `src/import/parse.ts`. Bara pris, datum och villkor sparas. Det som inte står i avtalet, till exempel elpåslaget, hämtas från bolagets egna priser och märks med det.
 
-Vill du hellre ha mejl från egen server fyller du i `SMTP_URL` och `MAIL_TO`.
+Vill du hellre ha mejl från egen server fyller du i `SMTP_URL` och `MAIL_TO`. Det gäller på egen dator.
 
 ## Källor
 
@@ -52,18 +58,17 @@ En ny källa läggs till genom att uppfylla `OfferSource` i `src/sources/types.t
 
 ## Utveckla och testa
 
-Kräver Node 22 och PostgreSQL 16.
+Kräver Node 22.13 eller senare.
 
 ```
 cp .env.example .env
 npm install
-npm run db:deploy
 npm run dev
 npm test
 npm run test:e2e
 ```
 
-`test:e2e` tömmer databasen i `TEST_DATABASE_URL`, som standard `avtal_test`. Påhittade priser finns bara i testerna.
+`test:e2e` tömmer databasen `data/test.db`. Påhittade priser finns bara i testerna.
 
 ## Mer
 

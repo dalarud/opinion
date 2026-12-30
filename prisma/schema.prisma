@@ -3,9 +3,10 @@ generator client {
   engineType = "client"
 }
 
+// Appen öppnar databasen själv, se src/lib/db.ts. PRISMA_URL används inte.
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider = "sqlite"
+  url      = env("PRISMA_URL")
 }
 
 /// Alla belopp i öre, elpriser i milliöre per kWh, inkl. moms. Datum utan tid.
@@ -29,7 +30,7 @@ model Household {
   electricHeating  Boolean   @default(false)
   allowSpot        Boolean   @default(true)
   allowFixed       Boolean   @default(true)
-  cashbackSites    String[]
+  cashbackSites    Json      @default("[]") // lista med namn
   contracts        Contract[]
   history          ProviderHistory[]
   cards            Card[]
@@ -51,15 +52,15 @@ model Contract {
   name              String    @default("")
   feeOre            Int
   campaignFeeOre    Int?
-  campaignUntil     DateTime? @db.Date
+  campaignUntil     DateTime?
   newFeeOre         Int? // aviserad prishöjning
-  newFeeFrom        DateTime? @db.Date
+  newFeeFrom        DateTime?
   energyType        String? // spot, fixed
   energyMilli       Int? // påslag eller fast pris
   campaignMilli     Int?
-  fixedUntil        DateTime? @db.Date
+  fixedUntil        DateTime?
   assigned          Boolean   @default(false) // anvisat avtal
-  bindingUntil      DateTime? @db.Date
+  bindingUntil      DateTime?
   noticeDays        Int       @default(30)
   exitFeeType       String? // fixed, remaining
   exitFeeOre        Int?
@@ -70,8 +71,8 @@ model Contract {
   note              String    @default("")
   /// Kontrollsumma av ordernumret, så att samma avtal inte läggs in två gånger.
   importRef         String?
-  startDate         DateTime? @db.Date
-  endDate           DateTime? @db.Date
+  startDate         DateTime?
+  endDate           DateTime?
   sourceText        String    @default("Din uppgift")
   sourceUrl         String?
   updatedAt         DateTime  @updatedAt
@@ -83,7 +84,7 @@ model ProviderHistory {
   householdId String
   household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
   provider    String
-  endedAt     DateTime  @db.Date
+  endedAt     DateTime 
 }
 
 model Card {
@@ -102,7 +103,7 @@ model Offer {
   category         String
   provider         String
   name             String
-  zones            String[] // tomt = hela landet
+  zones            Json      @default("[]") // lista, tom = hela landet
   feeOre           Int
   campaignFeeOre   Int?
   campaignMonths   Int?
@@ -113,9 +114,9 @@ model Offer {
   noticeDays       Int       @default(30)
   newCustomersOnly Boolean   @default(false)
   quarantineMonths Int?
-  validFrom        DateTime? @db.Date
-  validUntil       DateTime? @db.Date
-  campaignUntil    DateTime? @db.Date
+  validFrom        DateTime?
+  validUntil       DateTime?
+  campaignUntil    DateTime?
   startFeeOre      Int       @default(0)
   exitFeeType      String?
   exitFeeOre       Int?
@@ -185,13 +186,13 @@ model CashbackClaim {
   provider     String
   amountOre    Int
   paidOre      Int?
-  orderedAt    DateTime  @db.Date
+  orderedAt    DateTime 
   orderRef     String    @default("")
   status       String    @default("FORVANTAD") // FORVANTAD, REGISTRERAD, GODKAND, UTBETALD, UTEBLIVEN
   claimDays    Int?
   approvalDays Int?
-  keepUntil    DateTime? @db.Date // lämna inte avtalet före detta datum
-  claimedAt    DateTime? @db.Date
+  keepUntil    DateTime? // lämna inte avtalet före detta datum
+  claimedAt    DateTime?
   updatedAt    DateTime  @updatedAt
 }
 
@@ -224,7 +225,7 @@ model ImportedMail {
   id          String    @id // kontrollsumma
   householdId String
   household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
-  receivedAt  DateTime  @db.Date
+  receivedAt  DateTime 
   title       String
   result      String
   createdAt   DateTime  @default(now())

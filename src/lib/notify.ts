@@ -1,4 +1,3 @@
-import nodemailer from "nodemailer";
 import type { Plan } from "@/engine/types";
 import { addDays } from "@/engine/dates";
 import { db } from "./db";
@@ -40,7 +39,7 @@ export async function pendingMail(): Promise<{ mail: Mail; done: () => Promise<v
   return {
     mail,
     async done() {
-      await db.sentNotice.createMany({ data: fresh.map((x) => ({ key: x.key })), skipDuplicates: true });
+      await db.sentNotice.createMany({ data: [...new Set(fresh.map((x) => x.key))].map((key) => ({ key })) });
       if (better) await db.planSnapshot.create({ data: { householdId: household.id, likelyOre, steps: sig, notified: true } });
     },
   };
@@ -51,6 +50,7 @@ export async function notify(): Promise<void> {
   const { SMTP_URL, MAIL_TO, MAIL_FROM } = process.env;
   const p = await pendingMail();
   if (!p || !SMTP_URL || !MAIL_TO) return;
+  const { default: nodemailer } = await import("nodemailer");
   await nodemailer.createTransport(SMTP_URL).sendMail({ from: MAIL_FROM || MAIL_TO, to: MAIL_TO, ...p.mail });
   await p.done();
 }

@@ -1,28 +1,16 @@
 # Starta med: docker compose up
 services:
-  db:
-    image: postgres:16-alpine
-    restart: unless-stopped
-    environment: { POSTGRES_USER: avtal, POSTGRES_PASSWORD: avtal, POSTGRES_DB: avtal }
-    volumes: ["data:/var/lib/postgresql/data"]
-    healthcheck: { test: ["CMD-SHELL", "pg_isready -U avtal -d avtal"], interval: 2s, timeout: 3s, retries: 30 }
-  migrate:
-    build: { context: ., target: build }
-    command: npx prisma migrate deploy
-    environment: { DATABASE_URL: "postgresql://avtal:avtal@db:5432/avtal" }
-    depends_on: { db: { condition: service_healthy } }
   app:
     build: .
     restart: unless-stopped
-    # Bara den egna datorn når appen. Databasen har ingen öppen port alls.
+    # Bara den egna datorn når appen.
     ports: ["127.0.0.1:3000:3000"]
+    volumes: ["data:/app/data"]
     environment:
-      DATABASE_URL: "postgresql://avtal:avtal@db:5432/avtal"
       APP_PASSWORD: ${APP_PASSWORD:-}
       # Porten är bara öppen för den egna datorn. Sätt APP_PASSWORD om du ändrar det.
       ALLOW_NO_PASSWORD: "1"
       SMTP_URL: ${SMTP_URL:-}
       MAIL_TO: ${MAIL_TO:-}
       MAIL_FROM: ${MAIL_FROM:-}
-    depends_on: { migrate: { condition: service_completed_successfully } }
 volumes: { data: {} }

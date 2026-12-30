@@ -1,4 +1,6 @@
 const AGENT = "Avtalsagenten/1.0 (personligt bruk)";
+/** Hos Cloudflare går hämtningarna genom ett eget objekt, se worker.mjs. */
+const send: typeof fetch = (url, init) => ((globalThis as { avtal?: { fetch?: typeof fetch } }).avtal?.fetch ?? fetch)(url, init);
 const robots = new Map<string, Promise<string[][]>>();
 
 /** Regler i robots.txt för alla robotar, som [typ, sökväg]. */
@@ -33,7 +35,7 @@ export function allowed(rules: string[][], path: string): boolean {
 }
 
 async function rulesFor(origin: string): Promise<string[][]> {
-  const res = await fetch(origin + "/robots.txt", { headers: { "user-agent": AGENT }, signal: AbortSignal.timeout(20_000) });
+  const res = await send(origin + "/robots.txt", { headers: { "user-agent": AGENT }, signal: AbortSignal.timeout(20_000) });
   if (res.status === 404 || res.status === 410) return [];
   if (!res.ok) throw new Error(`${origin} svarade ${res.status} på robots.txt. Vi hämtar inget därifrån.`);
   return parseRobots(await res.text());
@@ -50,7 +52,7 @@ export async function get(url: string, form?: Record<string, string>): Promise<s
     setTimeout(() => robots.delete(u.origin), 3_600_000).unref?.();
   }
   if (!allowed(await robots.get(u.origin)!, u.pathname + u.search)) throw new Error(`robots.txt tillåter inte ${url}`);
-  const res = await fetch(url, {
+  const res = await send(url, {
     headers: { "user-agent": AGENT }, signal: AbortSignal.timeout(20_000),
     ...(form ? { method: "POST", body: new URLSearchParams(form) } : {}),
   });

@@ -1,18 +1,22 @@
-import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaD1 } from "@prisma/adapter-d1";
 import { PrismaClient } from "@prisma/client";
+import { nodeSql, type Sql } from "./sqlite";
 
-const g = globalThis as unknown as { prisma?: PrismaClient };
-/** NETLIFY_DB_URL sätts av Netlify. I Docker och lokalt används DATABASE_URL. */
+/** Cloudflare sätter `sql` i worker.ts. På egen dator används en fil. */
+const g = globalThis as unknown as { avtal?: { sql?: Sql }; prisma?: PrismaClient; prismaSql?: Sql };
 const create = () => {
-  const connectionString = process.env.DATABASE_URL ?? process.env.NETLIFY_DB_URL;
-  if (!connectionString) throw new Error("Databasen är inte inställd. Sätt DATABASE_URL.");
-  return new PrismaClient({ adapter: new PrismaPg({ connectionString, max: 5 }) });
+  const sql = g.avtal?.sql ?? g.prismaSql ?? nodeSql(process.env.DATABASE_FILE || "data/avtal.db");
+  if (g.prisma && g.prismaSql === sql) return g.prisma;
+  g.prismaSql = sql;
+  return (g.prisma = new PrismaClient({ adapter: new PrismaD1(sql as never) }));
 };
-/** Skapas vid första frågan, så att bygget inte kräver en databas. */
+/** Öppnas vid första frågan, så att bygget inte kräver en databas. */
 export const db = new Proxy({} as PrismaClient, {
   get(_, key) {
-    const client = (g.prisma ??= create());
+    const client = create();
     const value = Reflect.get(client, key);
     return typeof value === "function" ? value.bind(client) : value;
   },
 });
+/** SQLite saknar listor, så de sparas som JSON. */
+export const strings = (x: unknown) => (Array.isArray(x) ? (x as string[]) : []);

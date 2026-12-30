@@ -4,18 +4,17 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "prisma generate && next build",
-    "postinstall": "prisma generate",
+    "build": "npm run db:generate && next build",
+    "postinstall": "npm run db:generate",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit",
     "sync": "tsx scripts/sync.ts",
-    "db:deploy": "prisma migrate deploy"
+    "db:generate": "prisma generate && node scripts/migrations.mjs",
+    "publicera": "CLOUDFLARE=1 opennextjs-cloudflare build && node scripts/assets.mjs && wrangler deploy"
   },
   "dependencies": {
-    "@netlify/database": "^2.0.6",
-    "@netlify/functions": "^7.1.1",
-    "@prisma/adapter-pg": "^6.19.3",
+    "@prisma/adapter-d1": "^6.19.3",
     "@prisma/client": "^6.19.3",
     "next": "^16.5.3",
     "nodemailer": "^11.4.1",
@@ -26,6 +25,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@opennextjs/cloudflare": "^1.21.2",
     "@playwright/test": "^1.63.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^22.20.8",
@@ -36,7 +36,8 @@
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.18",
     "typescript": "^5.9.3",
-    "vitest": "^3.2.7"
+    "vitest": "^3.2.7",
+    "wrangler": "^4.177.0"
   },
   "overrides": {
     "playwright-core": "1.63.0"

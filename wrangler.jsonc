@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "avtalsagenten",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "avtalsagenten" }],
+  "durable_objects": { "bindings": [{ "name": "APP", "class_name": "App" }, { "name": "OUT", "class_name": "Out" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["App"] }, { "tag": "v2", "new_sqlite_classes": ["Out"] }],
+  "vars": { "CLOUDFLARE": "1" },
+  "triggers": { "crons": ["20 * * * *"] },
+  // Adresser och svar kan innehålla uppgifter om dig. Bara fel loggas.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } }
+}

@@ -3,7 +3,7 @@ import type { Card, CashbackClaim, CashbackOffer, Contract, Household, Offer as 
 import { addDays, daysBetween, monthsUntil } from "@/engine/dates";
 import { optimize } from "@/engine/engine";
 import type { Cashback, EngineInput, ExitFee, Holding, Mode, Offer, Phase, Plan, Slot, SpotScenario } from "@/engine/types";
-import { db } from "./db";
+import { db, strings } from "./db";
 import { isoDate, isoOrNull, oreKwh, today as now } from "./format";
 import { providerKey } from "./provider";
 
@@ -109,7 +109,7 @@ export function buildInput(h: HouseholdData, market: Market, today: string): Bui
 
   const cashbackFor = (o: DbOffer): Cashback[] =>
     market.cashback
-      .filter((c) => c.active && c.category === o.category && h.cashbackSites.includes(c.site) &&
+      .filter((c) => c.active && c.category === o.category && strings(h.cashbackSites).includes(c.site) &&
         providerKey(c.provider) === providerKey(o.provider) && daysBetween(isoDate(c.fetchedAt), today) <= MAX_AGE_DAYS)
       .map((c) => ({
         id: c.id, site: c.site, amountOre: c.amountOre, permille, newCustomersOnly: c.newCustomersOnly, stackable: c.stackable,
@@ -120,7 +120,7 @@ export function buildInput(h: HouseholdData, market: Market, today: string): Bui
       }));
 
   const offers: Offer[] = fresh
-    .filter((o) => (!o.zones.length || o.zones.includes(h.zone)) && !(h.avoidComplaints && o.complaints))
+    .filter((o) => (!strings(o.zones).length || strings(o.zones).includes(h.zone)) && !(h.avoidComplaints && o.complaints))
     .map((o) => {
       const energy = (milli: number | null) =>
         o.category !== "el" ? {} : { energy: o.energyType === "fixed" ? { type: "fixed" as const, price: milli ?? 0 } : { type: "spot" as const, markup: milli ?? 0 } };

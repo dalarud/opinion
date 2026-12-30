@@ -1,3 +1,4 @@
+import { strings } from "@/lib/db";
 import { addCard, addHistory, deleteCard, deleteEverything, deleteHistory, saveSettings } from "@/app/actions";
 import { ActionForm, Check, Input, Money, Select } from "@/components/form";
 import { isoDate, longDate } from "@/lib/format";
@@ -27,7 +28,7 @@ export default async function Settings() {
           <Check name="allowFixed" label="Föreslå fast pris" defaultChecked={h.allowFixed} />
           <Check name="avoidComplaints" label="Dölj elbolag med många klagomål eller pågående tillsyn" defaultChecked={h.avoidComplaints} />
           <h2 className="pt-4">Cashback</h2>
-          <Input name="cashbackSites" label="Sajter där du är medlem" hint="Skilj flera åt med komma. Refunder hämtas automatiskt." defaultValue={h.cashbackSites.join(", ")} />
+          <Input name="cashbackSites" label="Sajter där du är medlem" hint="Skilj flera åt med komma. Refunder hämtas automatiskt." defaultValue={strings(h.cashbackSites).join(", ")} />
         </ActionForm>
       </section>
       <section className="card space-y-4">

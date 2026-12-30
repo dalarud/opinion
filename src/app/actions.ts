@@ -3,14 +3,13 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { after } from "next/server";
 import { z } from "zod";
 import { addMonths } from "@/engine/dates";
 import { importMails } from "@/import/apply";
 import { readMail } from "@/import/read";
 import { appsScript } from "@/import/script";
 import { access, COOKIE, newSession, passwordOk } from "@/lib/auth";
-import { db } from "@/lib/db";
+import { db, strings } from "@/lib/db";
 import { isoDate, today } from "@/lib/format";
 import {
   cashbackSchema, check, contractSchema, date, firstError, kronor, offerSchema, offersFromCsv, optDate, optKronor, optText, optWhole, text, whole, type OfferInput,
@@ -18,7 +17,7 @@ import {
 import { computePlan } from "@/lib/plan";
 import { providerKey } from "@/lib/provider";
 import { requireLogin } from "@/lib/session";
-import { fillUnknown, runSync } from "@/lib/sync";
+import { fillUnknown, runSync, syncSoon } from "@/lib/sync";
 
 export type State = { error?: string; ok?: string; script?: string };
 type Action = (prev: State, form: FormData) => Promise<State>;
@@ -32,9 +31,7 @@ const household = async () => {
   if (!h) redirect("/start");
   return h;
 };
-const background = () => {
-  if (process.env.AUTO_SYNC !== "off") after(() => runSync().catch((e) => console.error("Hämtning misslyckades:", e.message)));
-};
+const background = () => syncSoon();
 
 const usage = z.object({
   zone: z.enum(["SE1", "SE2", "SE3", "SE4"], { error: "Välj elområde" }),
@@ -245,7 +242,7 @@ export const saveCashbackOffer: Action = async (_, form) => {
   const h = await household();
   await db.$transaction([
     db.cashbackOffer.upsert({ where: { id }, create: { id, ...data }, update: data }),
-    ...(h.cashbackSites.includes(d.site) ? [] : [db.household.update({ where: { id: h.id }, data: { cashbackSites: [...h.cashbackSites, d.site] } })]),
+    ...(strings(h.cashbackSites).includes(d.site) ? [] : [db.household.update({ where: { id: h.id }, data: { cashbackSites: [...strings(h.cashbackSites), d.site] } })]),
   ]);
   refresh();
   return { ok: "Cashbacken är sparad" };
@@ -275,26 +272,27 @@ export const orderStep: Action = async (_, form) => {
   const start = isoDate(d.startDate);
   const campaign = step.variant === "kampanj" && offer.campaignMonths;
   const binding = offer.bindingMonths ? at(addMonths(start, offer.bindingMonths)) : null;
-  await db.$transaction(async (tx) => {
-    await tx.contract.update({ where: { id: old.id }, data: { endDate: d.startDate } });
-    const c = await tx.contract.create({ data: {
-      householdId: h.id, slot: old.slot, label: old.label, category: old.category, dataGb: old.dataGb, provider: offer.provider, name: offer.name,
+  const id = randomUUID();
+  const terms = d.viaCashback ? await db.cashbackOffer.findMany({ where: { id: { in: step.cashback.map((x) => x.id) } } }) : [];
+  await db.$transaction([
+    db.contract.update({ where: { id: old.id }, data: { endDate: d.startDate } }),
+    db.contract.create({ data: {
+      id, householdId: h.id, slot: old.slot, label: old.label, category: old.category, dataGb: old.dataGb, provider: offer.provider, name: offer.name,
       feeOre: offer.feeOre, energyType: offer.energyType, energyMilli: offer.energyMilli,
       campaignFeeOre: campaign ? offer.campaignFeeOre : null, campaignMilli: campaign ? offer.campaignMilli : null,
       campaignUntil: campaign ? at(addMonths(start, offer.campaignMonths!)) : null,
       bindingUntil: binding, fixedUntil: offer.energyType === "fixed" ? binding : null, noticeDays: offer.noticeDays,
       exitFeeType: offer.exitFeeType, exitFeeOre: offer.exitFeeOre, startDate: d.startDate,
       sourceText: `${offer.provider}: ${offer.name}`, sourceUrl: offer.url,
-    } });
-    if (d.viaCashback)
-      for (const x of step.cashback) {
-        const co = await tx.cashbackOffer.findUnique({ where: { id: x.id } });
-        await tx.cashbackClaim.create({ data: {
-          householdId: h.id, contractId: c.id, site: x.site, provider: offer.provider, amountOre: x.amountOre, orderedAt: d.orderedAt, orderRef: d.orderRef,
-          claimDays: co?.claimDays, approvalDays: co?.approvalDays, keepUntil: x.keepUntil ? at(x.keepUntil) : null,
-        } });
-      }
-  });
+    } }),
+    ...(d.viaCashback ? step.cashback : []).map((x) => {
+      const co = terms.find((t) => t.id === x.id);
+      return db.cashbackClaim.create({ data: {
+        householdId: h.id, contractId: id, site: x.site, provider: offer.provider, amountOre: x.amountOre, orderedAt: d.orderedAt, orderRef: d.orderRef,
+        claimDays: co?.claimDays, approvalDays: co?.approvalDays, keepUntil: x.keepUntil ? at(x.keepUntil) : null,
+      } });
+    }),
+  ]);
   refresh();
   redirect("/avtal?bytt=1");
 };
