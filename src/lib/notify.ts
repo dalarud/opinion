@@ -35,6 +35,6 @@ export async function notify(): Promise<void> {
   const fresh = soon.filter((x) => !sent.has(x.key));
   const mail = digest(fresh, changed ? { was: last.likelyOre, now: plan.net.likely } : null);
   if (!mail) return;
-  await nodemailer.createTransport(SMTP_URL).sendMail({ from: MAIL_FROM ?? MAIL_TO, to: MAIL_TO, ...mail });
+  await nodemailer.createTransport(SMTP_URL).sendMail({ from: MAIL_FROM || MAIL_TO, to: MAIL_TO, ...mail });
   await db.sentNotice.createMany({ data: fresh.map((x) => ({ key: x.key })), skipDuplicates: true });
 }

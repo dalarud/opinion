@@ -13,4 +13,4 @@ export function age(d: Date | string, now = today()): string {
   return days === 0 ? "i dag" : days === 1 ? "i går" : `för ${days} dagar sedan`;
 }
 export const gb = (n: number | null) => (n === null ? "Obegränsad surf" : `${n} GB`);
-export const range = (o: Outcome) => `${kr(o.low)} till ${kr(o.high)}`;
+export const range = (o: Outcome) => `${kr(o.low)} och ${kr(o.high)}`;

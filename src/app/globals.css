@@ -1,0 +1,35 @@
+@import "tailwindcss";
+@theme {
+  --color-ink: #14231f;
+  --color-soft: #4c5b56;
+  --color-line: #cfd8d3;
+  --color-page: #f3f6f4;
+  --color-brand: #0c5a4a;
+  --color-brand-dark: #08443a;
+  --color-mint: #dcefe7;
+  --color-warn: #7a4100;
+  --color-warn-bg: #fdf0dc;
+  --color-bad: #9b1c1c;
+  --color-bad-bg: #fdecec;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@layer base {
+  html { color-scheme: light; scroll-padding-top: 5rem; }
+  body { @apply bg-page text-ink antialiased; font-size: 1.0625rem; line-height: 1.55; }
+  h1 { @apply text-3xl font-bold tracking-tight text-balance; line-height: 1.15; }
+  h2 { @apply text-xl font-bold tracking-tight text-balance; }
+  h3 { @apply font-semibold; }
+  a:not([class]) { @apply text-brand underline underline-offset-2; }
+  :focus-visible { outline: 3px solid #0c5a4a; outline-offset: 2px; }
+  input:not([type="checkbox"], [type="radio"]), select, textarea { @apply block w-full rounded-md border border-[#71807a] bg-white px-3 py-2; min-height: 2.75rem; }
+  input[type="checkbox"], input[type="radio"] { accent-color: var(--color-brand); width: 1.35rem; height: 1.35rem; flex: none; }
+  summary { @apply cursor-pointer font-semibold text-brand; padding-block: 0.4rem; }
+  td, th { @apply py-2 align-top; }
+}
+@layer components {
+  .card { @apply rounded-xl border border-line bg-white p-5; }
+  .btn { @apply inline-flex items-center justify-center rounded-md bg-brand px-5 py-2.5 font-semibold text-white hover:bg-brand-dark disabled:opacity-60; min-height: 2.75rem; }
+  .btn-quiet { @apply inline-flex items-center justify-center rounded-md border border-[#71807a] bg-white px-4 py-2 font-semibold text-ink hover:bg-page; min-height: 2.75rem; }
+  .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }

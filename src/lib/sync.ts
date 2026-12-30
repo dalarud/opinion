@@ -36,7 +36,7 @@ async function doSync() {
 }
 
 /** Vet man inte sitt påslag används bolagets eget pris från Elpriskollen, tydligt märkt. */
-async function fillUnknown() {
+export async function fillUnknown() {
   const contracts = await db.contract.findMany({ where: { category: "el", energyMilli: null, energyType: "spot" } });
   if (!contracts.length) return;
   const offers = await db.offer.findMany({ where: { category: "el", active: true, energyType: "spot", bindingMonths: 0 }, orderBy: { energyMilli: "asc" } });
@@ -102,8 +102,11 @@ async function syncOffers(zone: string, annualKwh: number) {
 export function startSchedule() {
   const tick = async () => {
     try {
-      const last = await db.syncRun.findFirst({ where: { sourceId: SOURCES[SOURCES.length - 1].id }, orderBy: { startedAt: "desc" } });
-      if (!last || Date.now() - last.startedAt.getTime() > 20 * 3_600_000) await runSync();
+      const hours = (d?: Date) => (d ? (Date.now() - d.getTime()) / 3_600_000 : Infinity);
+      const runs = await db.syncRun.findMany({ orderBy: { startedAt: "desc" }, take: 100 });
+      const old = SOURCES.some((x) => hours(runs.find((r) => r.sourceId === x.id && r.ok)?.startedAt) > 20);
+      // Misslyckas en källa försöker vi igen efter fyra timmar, inte oftare.
+      if (old && hours(runs[0]?.startedAt) > 4) await runSync();
     } catch (e) {
       console.error("Schemalagd hämtning misslyckades:", (e as Error).message);
     }
