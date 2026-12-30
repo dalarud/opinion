@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { allowed, parseRobots } from "@/sources/http";
 import { noticeDays, toOffer, type Detail } from "@/sources/elpriskollen";
-import { parseHallon, parseTele2Family, parseTelia, untilDate } from "@/sources/mobile";
+import { parseChili, parseFello, parseHallon, parseTele2Family, parseTelenor, parseTelia, untilDate } from "@/sources/mobile";
 import { parseStore } from "@/sources/refunder";
 import { recentMonths } from "@/sources/spot";
 import { providerKey } from "@/lib/provider";
@@ -53,6 +53,23 @@ describe("mobil", () => {
     expect(o.find((x) => x.name === "10 GB")).toMatchObject({ feeOre: 29900, campaignFeeOre: null, bindingMonths: 0, dataGb: 10 });
     expect(o.find((x) => x.name === "Obegränsad")).toMatchObject({ feeOre: 49900, campaignFeeOre: 44900, campaignMonths: 12, bindingMonths: 24 });
     expect(o.some((x) => /Ungdom|Extra/.test(x.name))).toBe(false);
+  });
+  it("Telenor", () => {
+    const o = parseTelenor(JSON.parse(file("telenor.json")));
+    expect(o.find((x) => x.name === "25 GB")).toMatchObject({ feeOre: 39900, campaignFeeOre: 34900, campaignMonths: 24, bindingMonths: 24, dataGb: 25 });
+    expect(o.find((x) => x.name === "Obegränsat")).toMatchObject({ feeOre: 49900, dataGb: null });
+  });
+  it("Fello, med rabattens längd och slutdatum", () => {
+    const o = parseFello(JSON.parse(file("fello.json")), "<p>Gäller bara till 3 januari 2027</p>", TODAY);
+    expect(o[0]).toMatchObject({ dataGb: 5, feeOre: 12000, campaignFeeOre: 2000, campaignMonths: 4, campaignUntil: "2027-01-03", bindingMonths: 0 });
+  });
+  it("Chilimobil, utan långsam surf och årsköp", () => {
+    const o = parseChili(JSON.parse(file("chilimobil.json")));
+    expect(o.map((x) => x.name)).toEqual(["Fri surf, upp till 10 Mbit/s", "Fri surf, upp till 100 Mbit/s", "Fri surf, full fart"]);
+    expect(o[0]).toMatchObject({ feeOre: 29900, campaignFeeOre: 19900, campaignMonths: 2, dataGb: null });
+  });
+  it("hoppar över nya format i prisunderlaget", () => {
+    expect([parseTelenor({}), parseFello({}, "", TODAY), parseChili([])]).toEqual([[], [], []]);
   });
   it("ger tom lista när sidan ändrats, aldrig gissade priser", () => {
     for (const html of ["<html></html>", "<p>Nytt utseende 99 kr</p>"]) {

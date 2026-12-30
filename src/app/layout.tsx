@@ -16,14 +16,10 @@ export default function Layout({ children }: { children: ReactNode }) {
         <header className="border-b border-line bg-white">
           <div className="mx-auto flex max-w-3xl items-center justify-between px-5 pt-3 pb-2">
             <Link href="/" className="py-1 text-lg font-bold tracking-tight">Avtalsagenten</Link>
-            <Link href="/installningar" className="flex min-h-11 items-center font-semibold text-soft hover:text-ink">Inställningar</Link>
           </div>
           <Nav />
         </header>
-        <main id="innehall" className="mx-auto max-w-3xl px-5 pt-7 pb-10">{children}</main>
-        <footer className="mx-auto max-w-3xl px-5 pb-28 text-base text-soft sm:pb-10">
-          <p>Planen rangordnas efter vad du får över. <Link href="/om" className="text-brand underline">Så räknar vi och så hanterar vi dina uppgifter</Link></p>
-        </footer>
+        <main id="innehall" className="mx-auto max-w-3xl px-5 pt-7 pb-28 sm:pb-12">{children}</main>
         <ServiceWorker />
       </body>
     </html>

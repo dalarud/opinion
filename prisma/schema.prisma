@@ -1,5 +1,6 @@
 generator client {
-  provider = "prisma-client-js"
+  provider   = "prisma-client-js"
+  engineType = "client"
 }
 
 datasource db {
@@ -22,6 +23,9 @@ model Household {
   avoidComplaints  Boolean   @default(true)
   zone             String // SE1–SE4
   annualKwh        Int
+  kwhGuessed       Boolean   @default(false) // tills du fyllt i den riktiga
+  /// sha256 av nyckeln som mejlskriptet använder. Själva nyckeln sparas inte.
+  importHash       String?
   electricHeating  Boolean   @default(false)
   allowSpot        Boolean   @default(true)
   allowFixed       Boolean   @default(true)
@@ -32,6 +36,7 @@ model Household {
   claims           CashbackClaim[]
   ownSavings       OwnSaving[]
   snapshots        PlanSnapshot[]
+  imports          ImportedMail[]
 }
 
 model Contract {
@@ -58,7 +63,13 @@ model Contract {
   noticeDays        Int       @default(30)
   exitFeeType       String? // fixed, remaining
   exitFeeOre        Int?
-  dataGb            Int? // surf man behöver; null = obegränsad
+  dataGb            Float? // surf man behöver; null = obegränsad
+  /// Bara bevakning, inga förslag om byte. Till exempel barnklocka.
+  locked            Boolean   @default(false)
+  /// Sådant du bör kontrollera.
+  note              String    @default("")
+  /// Kontrollsumma av ordernumret, så att samma avtal inte läggs in två gånger.
+  importRef         String?
   startDate         DateTime? @db.Date
   endDate           DateTime? @db.Date
   sourceText        String    @default("Din uppgift")
@@ -110,7 +121,7 @@ model Offer {
   exitFeeOre       Int?
   welcomeBonusOre  Int       @default(0)
   welcomeMinMonths Int       @default(0)
-  dataGb           Int?
+  dataGb           Float?
   complaints       Boolean   @default(false)
   terms            String    @default("")
   url              String
@@ -200,9 +211,26 @@ model PlanSnapshot {
   createdAt   DateTime  @default(now())
   likelyOre   Int
   steps       Json
+  notified    Boolean   @default(false)
 }
 
 model SentNotice {
   key    String   @id
   sentAt DateTime @default(now())
+}
+
+/// Vilka mejl som är lästa. Innehållet sparas aldrig.
+model ImportedMail {
+  id          String    @id // kontrollsumma
+  householdId String
+  household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  receivedAt  DateTime  @db.Date
+  title       String
+  result      String
+  createdAt   DateTime  @default(now())
+}
+
+model LoginAttempt {
+  id String   @id @default(cuid())
+  at DateTime @default(now())
 }

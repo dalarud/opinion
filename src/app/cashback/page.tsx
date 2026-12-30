@@ -1,15 +1,14 @@
-import { redirect } from "next/navigation";
-import { addClaim, deleteClaim, updateClaim } from "@/app/actions";
+import { addClaim, deleteClaim, payApproved, updateClaim } from "@/app/actions";
 import { Copy } from "@/components/client";
 import { ActionForm, Input, Money, Select } from "@/components/form";
 import { claimMail } from "@/lib/claim-mail";
 import { isoDate, kr, longDate, today } from "@/lib/format";
-import { approvalRate, claimDeadline, loadHousehold } from "@/lib/plan";
+import { approvalRate, claimDeadline } from "@/lib/plan";
+import { pageHousehold } from "@/lib/session";
 export const metadata = { title: "Cashback" };
 const STATUS: [string, string][] = [["FORVANTAD", "Förväntad"], ["REGISTRERAD", "Registrerad"], ["GODKAND", "Godkänd"], ["UTBETALD", "Utbetald"], ["UTEBLIVEN", "Utebliven"]];
 export default async function CashbackPage() {
-  const h = await loadHousehold();
-  if (!h) redirect("/start");
+  const h = await pageHousehold();
   const claims = [...h.claims].sort((a, b) => b.orderedAt.getTime() - a.orderedAt.getTime());
   const sum = (s: string[]) => claims.filter((c) => s.includes(c.status)).reduce((a, c) => a + (c.status === "UTBETALD" ? c.paidOre ?? c.amountOre : c.amountOre), 0);
   const rate = approvalRate(h.claims);
@@ -18,9 +17,9 @@ export default async function CashbackPage() {
     <div className="space-y-6">
       <h1>Cashback</h1>
       <dl className="grid grid-cols-3 gap-3">
-        {[["Väntar", sum(["FORVANTAD", "REGISTRERAD", "GODKAND"])], ["Utbetalt", sum(["UTBETALD"])], ["Uteblivet", sum(["UTEBLIVEN"])]].map(([t, n]) => <div key={t} className="card p-3"><dt className="text-base text-soft">{t}</dt><dd className="num text-lg font-bold">{kr(n as number)}</dd></div>)}
+        {[["Väntar", sum(["FORVANTAD", "REGISTRERAD"])], ["Kan tas ut", sum(["GODKAND"])], ["Utbetalt", sum(["UTBETALD"])]].map(([t, n]) => <div key={t} className="card p-3"><dt className="text-base text-soft">{t}</dt><dd className="num text-lg font-bold">{kr(n as number)}</dd></div>)}
       </dl>
-      <p className="text-soft">Planen räknar med {Math.round(rate.permille / 10)} % chans att cashback godkänns. {rate.own ? `Det bygger på ${rate.own} avslutade ärenden och ett försiktigt utgångsläge.` : "Det är ett antagande som anpassas efter dina egna utfall."}</p>
+      {sum(["GODKAND"]) > 0 && <ActionForm action={payApproved} submit="Markera allt godkänt som utbetalt" quiet />}
       {claims.map((c) => {
         const deadline = claimDeadline(c);
         const waited = (Date.parse(now) - c.orderedAt.getTime()) / 86_400_000;
@@ -53,13 +52,14 @@ export default async function CashbackPage() {
           </section>
         );
       })}
-      <section className="card">
-        <h2 className="mb-1">Bevaka en cashback</h2><p className="mb-4 text-soft">Byten du gör via planen läggs till automatiskt.</p>
+      <p className="text-soft">Planen räknar med {Math.round(rate.permille / 10)} % chans att cashback godkänns. {rate.own ? `Det bygger på ${rate.own} avslutade ärenden och ett försiktigt utgångsläge.` : "Det är ett antagande som anpassas efter dina egna utfall."}</p>
+      <details className="card"><summary>Bevaka en cashback till</summary>
+        <p className="my-3 text-soft">Byten du gör via planen och mejl från Refunder läggs till automatiskt.</p>
         <ActionForm action={addClaim} submit="Lägg till" clear>
           <Input name="site" label="Cashbacksajt" defaultValue="Refunder" /><Input name="provider" label="Butik" /><Money name="amountOre" label="Förväntat belopp" />
           <Input name="orderedAt" type="date" label="Köpdatum" defaultValue={now} /><Input name="orderRef" label="Ordernummer" />
         </ActionForm>
-      </section>
+      </details>
     </div>
   );
 }

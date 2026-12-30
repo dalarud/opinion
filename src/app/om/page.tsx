@@ -1,6 +1,8 @@
 import { MAX_AGE_DAYS } from "@/lib/plan";
+import { requireLogin } from "@/lib/session";
 export const metadata = { title: "Så räknar vi" };
-export default function About() {
+export default async function About() {
+  await requireLogin();
   return (
     <div className="space-y-6 [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5">
       <h1>Så räknar vi</h1>
@@ -20,7 +22,9 @@ export default function About() {
         <li>Uppgifter som är äldre än {MAX_AGE_DAYS} dagar används inte.</li></ul></section>
       <section><h2>Pengar till oss</h2><p>Ingen av källorna ger provision. Skulle ett erbjudande göra det står det i planen. Ordningen styrs bara av vad du får över.</p></section>
       <section><h2>Dina uppgifter</h2><ul>
-        <li>Allt sparas i databasen på din egen dator eller server.</li>
+        <li>Uppgifterna ligger i appens databas. Den publicerade sidan kräver lösenord.</li>
+        <li>Ur mejl och filer sparas bara pris, datum och villkor. Mejltexten och bilagorna sparas inte.</li>
+        <li>Avtal tolkas med fasta regler. Ingen språkmodell läser din post eller räknar.</li>
         <li>Till källorna skickas bara ett standardpostnummer för ditt elområde och din årsförbrukning. Aldrig vem du är.</li>
         <li>Vi sparar aldrig BankID, lösenord, kortnummer eller personnummer.</li>
         <li>Du kan ladda ner eller radera allt under Inställningar.</li></ul></section>

@@ -1,7 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { SOURCES } from "@/sources";
 import { fetchMonth, recentMonths } from "@/sources/spot";
-import type { SourceContext } from "@/sources/types";
+import type { OfferSource, SourceContext } from "@/sources/types";
 import { db } from "./db";
 import { today } from "./format";
 import { providerKey } from "./provider";
@@ -9,13 +9,16 @@ import { notify } from "./notify";
 
 const date = (s?: string | null) => (s ? new Date(s + "T00:00:00Z") : null);
 let running: Promise<void> | null = null;
+type Options = { /** Hämta även det som redan är färskt. */ all?: boolean; /** Starta inget nytt efter så här många ms. */ budgetMs?: number };
 
-/** Hämtar alla källor. Ett fel i en källa stoppar inte de andra och raderar inget. */
-export function runSync(): Promise<void> {
-  running ??= doSync().finally(() => { running = null; });
+/** Hämtar källorna. Ett fel i en källa stoppar inte de andra och raderar inget. */
+export function runSync(options: Options = { all: true }): Promise<void> {
+  running ??= doSync(options).finally(() => { running = null; });
   return running;
 }
-export const syncRunning = () => running !== null;
+/** Läses ur databasen, eftersom hämtningen kan köras i en annan process. */
+export const syncRunning = async () =>
+  (await db.syncRun.count({ where: { finishedAt: null, startedAt: { gt: new Date(Date.now() - 90_000) } } })) > 0;
 
 async function track(sourceId: string, work: () => Promise<{ count: number; message: string }>) {
   const run = await db.syncRun.create({ data: { sourceId } });
@@ -27,27 +30,52 @@ async function track(sourceId: string, work: () => Promise<{ count: number; mess
   }
 }
 
-async function doSync() {
-  const h = await db.household.findFirst();
-  if (!h) return;
-  await Promise.all([track("spotpris", () => syncSpot(h.zone)), syncOffers(h.zone, h.annualKwh)]);
-  await fillUnknown();
-  await notify().catch((e) => console.error("Avisering misslyckades:", (e as Error).message));
+const HOUR = 3_600_000;
+/** Vad som är äldre än 20 timmar. Misslyckas en källa försöker vi igen efter fyra timmar, inte oftare. */
+export async function dueSources(): Promise<string[]> {
+  const last = async (sourceId: string, ok?: true) => (await db.syncRun.findFirst({ where: { sourceId, ok }, orderBy: { startedAt: "desc" } }))?.startedAt.getTime() ?? 0;
+  const ids = ["spotpris", ...SOURCES.map((s) => s.id)];
+  const old = await Promise.all(ids.map(async (id) => Date.now() - (await last(id, true)) > 20 * HOUR && Date.now() - (await last(id)) > 4 * HOUR));
+  return ids.filter((_, i) => old[i]);
 }
 
-/** Vet man inte sitt påslag används bolagets eget pris från Elpriskollen, tydligt märkt. */
+async function doSync({ all, budgetMs = Infinity }: Options) {
+  const start = Date.now();
+  const h = await db.household.findFirst();
+  if (!h) return;
+  const due = all ? ["spotpris", ...SOURCES.map((s) => s.id)] : await dueSources();
+  if (!due.length) return;
+  const offers = SOURCES.filter((s) => s.id !== "refunder" && due.includes(s.id));
+  // Olika sajter kan läsas samtidigt. Refunder behöver veta vilka bolag de andra hittade.
+  await Promise.all([
+    ...(due.includes("spotpris") ? [track("spotpris", () => syncSpot(h.zone))] : []),
+    ...offers.map((s) => syncSource(s, h.zone, h.annualKwh)),
+  ]);
+  const refunder = SOURCES.find((s) => s.id === "refunder");
+  if (refunder && due.includes("refunder") && Date.now() - start < budgetMs) await syncSource(refunder, h.zone, h.annualKwh);
+  await fillUnknown();
+  await notify().catch((e) => console.error("Avisering misslyckades:", (e as Error).message));
+  await db.syncRun.deleteMany({ where: { startedAt: { lt: new Date(Date.now() - 60 * 24 * HOUR) } } });
+}
+
+/** Det som inte står i avtalet hämtas från bolagets egna priser, och avtalet märks med det. */
 export async function fillUnknown() {
-  const contracts = await db.contract.findMany({ where: { category: "el", energyMilli: null, energyType: "spot" } });
-  if (!contracts.length) return;
-  const offers = await db.offer.findMany({ where: { category: "el", active: true, energyType: "spot", bindingMonths: 0 }, orderBy: { energyMilli: "asc" } });
-  for (const c of contracts) {
+  const el = await db.contract.findMany({ where: { category: "el", energyMilli: null, energyType: "spot" } });
+  const offers = el.length ? await db.offer.findMany({ where: { category: "el", active: true, energyType: "spot", bindingMonths: 0 }, orderBy: { energyMilli: "asc" } }) : [];
+  for (const c of el) {
     const same = offers.filter((o) => providerKey(o.provider) === providerKey(c.provider));
     const pick = same[Math.floor(same.length / 2)];
-    if (pick)
-      await db.contract.update({ where: { id: c.id }, data: {
-        energyMilli: pick.energyMilli, feeOre: c.feeOre || pick.feeOre,
-        sourceText: `Uppskattat från ${pick.provider}: ${pick.name}. Kontrollera mot din faktura`, sourceUrl: pick.url,
-      } });
+    if (!pick) continue;
+    const rest = c.note.replace("Påslaget stod inte i avtalet.", "").trim();
+    await db.contract.update({ where: { id: c.id }, data: {
+      energyMilli: pick.energyMilli, feeOre: c.feeOre || pick.feeOre, note: `${rest} Påslaget är bolagets vanliga pris från Elpriskollen, inte från ditt avtal.`.trim(), sourceUrl: pick.url,
+    } });
+  }
+  const mobile = await db.contract.findMany({ where: { category: "mobil", dataGb: null, note: { contains: "Surfmängden stod inte" } } });
+  for (const c of mobile) {
+    const same = (await db.offer.findMany({ where: { category: "mobil", active: true, feeOre: c.feeOre } })).filter((o) => providerKey(o.provider) === providerKey(c.provider));
+    if (same.length === 1 && same[0].dataGb !== null)
+      await db.contract.update({ where: { id: c.id }, data: { dataGb: same[0].dataGb, note: `Surfmängden är hämtad från ${c.provider}s prissida.`, sourceUrl: same[0].url } });
   }
 }
 
@@ -62,9 +90,8 @@ async function syncSpot(zone: string) {
   return { count: wanted.length, message: wanted.length ? `${wanted.length} nya månader hämtades.` : "Alla 24 månader finns redan." };
 }
 
-async function syncOffers(zone: string, annualKwh: number) {
-  for (const source of SOURCES)
-    await track(source.id, async () => {
+const syncSource = (source: OfferSource, zone: string, annualKwh: number) =>
+    track(source.id, async () => {
       const known = await db.offer.findMany({ where: { active: true }, select: { provider: true, category: true }, distinct: ["provider", "category"] });
       const providers = known.map((k) => ({ name: k.provider, category: k.category as "el" | "mobil" }));
       const ctx: SourceContext = { zone, annualKwh, today: today(), providers };
@@ -96,21 +123,9 @@ async function syncOffers(zone: string, annualKwh: number) {
       await db.$transaction(ops);
       return { count, message: notes.join(" ") };
     });
-}
-
-/** Startas en gång per server. Kontrollerar varje timme om det är dags. */
+/** För servrar som alltid är igång. På Netlify gör netlify/functions/sync.mts samma sak. */
 export function startSchedule() {
-  const tick = async () => {
-    try {
-      const hours = (d?: Date) => (d ? (Date.now() - d.getTime()) / 3_600_000 : Infinity);
-      const runs = await db.syncRun.findMany({ orderBy: { startedAt: "desc" }, take: 100 });
-      const old = SOURCES.some((x) => hours(runs.find((r) => r.sourceId === x.id && r.ok)?.startedAt) > 20);
-      // Misslyckas en källa försöker vi igen efter fyra timmar, inte oftare.
-      if (old && hours(runs[0]?.startedAt) > 4) await runSync();
-    } catch (e) {
-      console.error("Schemalagd hämtning misslyckades:", (e as Error).message);
-    }
-  };
+  const tick = () => runSync({}).catch((e) => console.error("Schemalagd hämtning misslyckades:", (e as Error).message));
   setTimeout(tick, 5_000);
-  setInterval(tick, 3_600_000);
+  setInterval(tick, HOUR);
 }

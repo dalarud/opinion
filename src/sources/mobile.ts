@@ -1,4 +1,4 @@
-import { get, text } from "./http";
+import { get, getJson, text } from "./http";
 import type { FoundOffer, OfferSource, SourceResult } from "./types";
 
 const ore = (kr: string) => Math.round(Number(kr.replace(/[\s.]/g, "").replace(",", ".")) * 100);
@@ -83,6 +83,58 @@ export function parseTelia(html: string): FoundOffer[] {
   });
 }
 
+type TelenorItem = { linkUrl?: string; subscriptionProductOffering?: { id: string; name: string; pricing: { price: number; bindingDiscount?: number; bindingDiscountMonths?: number; bindingMonths?: number; cancellationPeriod?: number } } };
+export function parseTelenor(json: { items?: TelenorItem[] }): FoundOffer[] {
+  return (json.items ?? []).flatMap(({ subscriptionProductOffering: o, linkUrl }) => {
+    if (!o?.pricing?.price) return [];
+    const size = o.name.replace(/^Mobilabonnemang\s+/, "");
+    const gb = size.match(/^(\d+) GB$/);
+    if (!gb && !/^Obegränsat/.test(size)) return [];
+    const { price, bindingDiscount = 0, bindingDiscountMonths = 0, bindingMonths = 0, cancellationPeriod = 1 } = o.pricing;
+    const discount = bindingDiscount < 0 && bindingDiscountMonths > 0;
+    return [plan({
+      externalId: size.toLowerCase().replace(/\s+/g, "-"), provider: "Telenor", name: size, dataGb: gb ? Number(gb[1]) : null, feeOre: price * 100,
+      campaignFeeOre: discount ? (price + bindingDiscount) * 100 : null, campaignMonths: discount ? bindingDiscountMonths : null,
+      bindingMonths, noticeDays: cancellationPeriod * 30, terms: discount ? "Rabatten gäller om du binder dig." : "",
+      url: new URL(linkUrl ?? "/handla/mobilabonnemang/", "https://www.telenor.se").href,
+    })];
+  });
+}
+
+type FelloGroup = { products?: { surfVolume: string; regularPrice: string; discountPrice?: string | null; description?: string }[]; discounts?: { type: string; periodInMonths: number }[] | { type: string; periodInMonths: number } };
+export function parseFello(json: { subscriptions?: { mobileVoice?: { standard?: FelloGroup } } }, page: string, today: string): FoundOffer[] {
+  const g = json.subscriptions?.mobileVoice?.standard;
+  const months = [g?.discounts ?? []].flat().find((d) => d.periodInMonths > 0)?.periodInMonths ?? null;
+  const until = untilDate(text(page).replace(/Gäller bara till/gi, "gäller t.o.m."), today);
+  return (g?.products ?? []).flatMap((p) => {
+    const gb = p.surfVolume.match(/^(\d+) GB$/);
+    const price = Number(p.regularPrice), now = Number(p.discountPrice);
+    const discount = !!p.discountPrice && now < price;
+    // Rabatt utan angiven längd, eller bindningstid vi inte känner till, går inte att räkna på.
+    if (!gb || !(price > 0) || (discount && !months) || !/Ingen bindningstid/i.test(p.description ?? "")) return [];
+    return [plan({
+      externalId: `${gb[1]}gb`, provider: "Fello", name: `${gb[1]} GB`, dataGb: Number(gb[1]), feeOre: price * 100,
+      campaignFeeOre: discount ? now * 100 : null, campaignMonths: discount ? months : null, campaignUntil: discount ? until : null,
+      terms: "Gäller vid nybeställning, inte när du byter abonnemang inom Fello.", url: "https://www.fello.se/mobilabonnemang/",
+    })];
+  });
+}
+
+type ChiliPackage = { packageNo: string; packageName: string; priceIncVat: number; discountAmountIncVat: number; discountMonth: number; prepaidMonth: number };
+export function parseChili(list: ChiliPackage[]): FoundOffer[] {
+  return list.flatMap((p) => {
+    const speed = p.packageName.match(/^(\d+) Mbit\/s$/);
+    // Under 10 Mbit/s är för långsamt för att jämföras med vanlig obegränsad surf. Årsköp och tv-paket hoppas över.
+    if (p.prepaidMonth || !(speed ? Number(speed[1]) >= 10 : p.packageName === "Full Fart")) return [];
+    const discount = p.discountAmountIncVat < 0 && p.discountMonth > 0;
+    return [plan({
+      externalId: p.packageNo, provider: "Chilimobil", name: `Fri surf, ${speed ? `upp till ${speed[1]} Mbit/s` : "full fart"}`, feeOre: Math.round(p.priceIncVat * 100),
+      campaignFeeOre: discount ? Math.round((p.priceIncVat + p.discountAmountIncVat) * 100) : null, campaignMonths: discount ? p.discountMonth : null,
+      terms: speed ? `Farten är högst ${speed[1]} Mbit/s.` : "", url: "https://chilimobil.se/",
+    })];
+  });
+}
+
 const result = (offers: FoundOffer[]): SourceResult => ({ offers, cashback: [], notes: [] });
 const ACCESS = "Öppen prissida. robots.txt tillåter läsning. Läses högst en gång per dygn.";
 
@@ -108,4 +160,23 @@ export const tele2: OfferSource = {
 export const telia: OfferSource = {
   id: "telia", name: "Telia", homepage: "https://www.telia.se/mobilabonnemang", access: ACCESS, checkedAt: "2026-12-30",
   fetch: async () => result(parseTelia(await get("https://www.telia.se/mobilabonnemang"))),
+};
+export const telenor: OfferSource = {
+  id: "telenor", name: "Telenor", homepage: "https://www.telenor.se/handla/mobilabonnemang/", access: ACCESS, checkedAt: "2026-12-30",
+  async fetch() {
+    const page = await get("https://www.telenor.se/handla/mobilabonnemang/");
+    const grid = page.match(/"productGridContentEntryId":"(\w+)"/)?.[1] ?? "4p0qk6VnArmCi6tB50mTCz";
+    return result(parseTelenor(await getJson(`https://www.telenor.se/api/online-sales/product-grid/get-product-grid?productGridContentEntryId=${grid}`)));
+  },
+};
+export const fello: OfferSource = {
+  id: "fello", name: "Fello", homepage: "https://www.fello.se/mobilabonnemang/", access: ACCESS, checkedAt: "2026-12-30",
+  async fetch({ today }) {
+    const [json, page] = await Promise.all([getJson<Parameters<typeof parseFello>[0]>("https://api.fello.se/fello-product-service/v5/products"), get("https://www.fello.se/")]);
+    return result(parseFello(json, page, today));
+  },
+};
+export const chilimobil: OfferSource = {
+  id: "chilimobil", name: "Chilimobil", homepage: "https://chilimobil.se/", access: ACCESS, checkedAt: "2026-12-30",
+  fetch: async () => result(parseChili(JSON.parse(await get("https://chilimobil.se/fetch-nya.php", { action: "getPackages", customerType: "10", subscriptionTypeID: "20", distributorId: "2" })))),
 };

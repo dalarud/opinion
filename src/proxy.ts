@@ -1,12 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
-/** Valfritt lösenord. Sätt APP_PASSWORD om appen nås från mer än din egen dator. */
+import { access, COOKIE, sessionOk } from "@/lib/auth";
+
 export function proxy(req: NextRequest) {
-  const password = process.env.APP_PASSWORD;
-  if (!password) return NextResponse.next();
-  const [scheme, value] = (req.headers.get("authorization") ?? "").split(" ");
-  let given = "";
-  try { if (scheme === "Basic") given = Buffer.from(value ?? "", "base64").toString().split(":").slice(1).join(":"); } catch {}
-  if (given === password) return NextResponse.next();
-  return new NextResponse("Lösenord krävs", { status: 401, headers: { "WWW-Authenticate": 'Basic realm="Avtalsagenten", charset="UTF-8"' } });
+  const path = req.nextUrl.pathname;
+  if (path === "/api/import") return NextResponse.next(); // har en egen nyckel
+  if (access() === "closed") return new NextResponse("Sätt APP_PASSWORD innan appen används.", { status: 503, headers: { "content-type": "text/plain; charset=utf-8" } });
+  if (path === "/logga-in" || sessionOk(req.cookies.get(COOKIE)?.value)) return NextResponse.next();
+  if (path.startsWith("/api/")) return new NextResponse("Logga in", { status: 401 });
+  return NextResponse.redirect(new URL("/logga-in", req.url));
 }
-export const config = { matcher: ["/((?!_next/static|icon-|sw.js|manifest.webmanifest).*)"] };
+export const config = { matcher: ["/((?!_next/static|icon-|sw.js|manifest.webmanifest|offline).*)"] };

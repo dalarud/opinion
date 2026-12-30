@@ -1,21 +1,18 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { longDate, today } from "@/lib/format";
-import { computePlan } from "@/lib/plan";
+import { pagePlan } from "@/lib/session";
 import { reminders } from "@/lib/reminders";
 export const metadata = { title: "Kalender" };
 export default async function Calendar() {
-  const r = await computePlan();
-  if (!r) redirect("/start");
+  const r = await pagePlan();
   const now = today();
   const items = reminders(r.household.contracts, r.household.claims, r.plan, now);
   const months = Map.groupBy(items, (x) => x.date.slice(0, 7));
   return (
     <div className="space-y-6">
       <h1>Kalender</h1>
-      <p>Påminnelserna räknas fram ur dina avtal, din plan och dina cashbackärenden.</p>
       <p><a href="/kalender.ics" className="btn-quiet">Hämta till din kalender</a></p>
-      {items.length === 0 && <p className="card">Inget att bevaka ännu. Fyll i bindningstid och kampanjslut under <Link href="/avtal" className="text-brand underline">Avtal</Link>.</p>}
+      {items.length === 0 && <p className="card">Inget att bevaka ännu. Datum kommer från dina <Link href="/avtal" className="text-brand underline">avtal</Link>.</p>}
       {[...months].map(([m, list]) => (
         <section key={m}>
           <h2 className="mb-2 first-letter:uppercase">{new Date(m + "-15").toLocaleDateString("sv-SE", { month: "long", year: "numeric" })}</h2>

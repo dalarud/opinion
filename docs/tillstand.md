@@ -41,6 +41,7 @@ Kontoinformationstjänster är betaltjänster (1 kap.). Den som bara erbjuder s�
 
 ## Om appen öppnas för andra
 
+- Gmail: att läsa andras post kräver Googles granskning av appen. I dag kör användaren ett eget skript i sitt eget konto.
 - GDPR: personuppgiftsansvar, rättslig grund, biträdesavtal och rutin för incidenter.
 - Marknadsföringslagen: hur jämförelser får göras och hur annonslänkar ska märkas.
 - Källornas villkor: Elpriskollens tjänst saknar dokumenterad licens. Fråga Energimarknadsinspektionen först.

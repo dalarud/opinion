@@ -3,18 +3,19 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-const LINKS = [["/", "Plan"], ["/avtal", "Avtal"], ["/kalender", "Kalender"], ["/cashback", "Cashback"], ["/data", "Data"]];
+const LINKS = [["/", "Översikt"], ["/avtal", "Avtal"], ["/kalender", "Kalender"], ["/mer", "Mer"]];
+const UNDER_MORE = ["/mer", "/cashback", "/data", "/jamfor", "/installningar", "/om", "/hamta"];
 export function Nav() {
   const path = usePathname();
-  if (path === "/start") return null;
+  if (path === "/start" || path === "/logga-in") return null;
   return (
     <nav aria-label="Huvudmeny" className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] sm:static sm:border-0 sm:pb-0">
       <ul className="mx-auto flex max-w-3xl sm:gap-1 sm:px-5">
         {LINKS.map(([href, t]) => {
-          const on = path === href;
+          const on = href === "/mer" ? UNDER_MORE.includes(path) : href === "/" ? path === "/" || path.startsWith("/forslag") || path.startsWith("/guide") : path === href;
           return (
             <li key={href} className="flex-1 sm:flex-none">
-              <Link href={href} aria-current={on ? "page" : undefined}
+              <Link href={href} aria-current={path === href ? "page" : on ? "true" : undefined}
                 className={`flex min-h-14 items-center justify-center border-t-4 px-1 text-[0.95rem] font-semibold sm:min-h-11 sm:border-t-0 sm:border-b-4 sm:px-3 ${on ? "border-brand text-brand" : "border-transparent text-soft hover:text-ink"}`}>
                 {t}
               </Link>

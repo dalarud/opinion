@@ -19,6 +19,8 @@ services:
     environment:
       DATABASE_URL: "postgresql://avtal:avtal@db:5432/avtal"
       APP_PASSWORD: ${APP_PASSWORD:-}
+      # Porten är bara öppen för den egna datorn. Sätt APP_PASSWORD om du ändrar det.
+      ALLOW_NO_PASSWORD: "1"
       SMTP_URL: ${SMTP_URL:-}
       MAIL_TO: ${MAIL_TO:-}
       MAIL_FROM: ${MAIL_FROM:-}

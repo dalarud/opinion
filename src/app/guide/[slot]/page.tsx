@@ -5,16 +5,16 @@ import { Checklist } from "@/components/client";
 import { ActionForm, Check, Input } from "@/components/form";
 import { Notice } from "@/components/ui";
 import { age, kr, longDate, oreKwh, today } from "@/lib/format";
-import { computePlan } from "@/lib/plan";
+import { pagePlan } from "@/lib/session";
 export const metadata = { title: "Bytesguide" };
 
 export default async function Guide({ params }: { params: Promise<{ slot: string }> }) {
   const slotId = decodeURIComponent((await params).slot);
-  const r = await computePlan();
-  const plan = r?.plan.slots.find((s) => s.slotId === slotId);
+  const r = await pagePlan();
+  const plan = r.plan.slots.find((s) => s.slotId === slotId);
   const step = plan?.steps[0];
-  const offer = r?.market.offers.find((o) => o.id === step?.offerId);
-  if (!r || !plan || !step || !offer) return notFound();
+  const offer = r.market.offers.find((o) => o.id === step?.offerId);
+  if (!plan || !step || !offer) return notFound();
   const el = plan.category === "el";
   const cashback = step.cashback.map((c) => ({ ...c, url: r.market.cashback.find((x) => x.id === c.id)!.url }));
   const campaign = step.variant === "kampanj" && offer.campaignMonths;
@@ -46,7 +46,7 @@ export default async function Guide({ params }: { params: Promise<{ slot: string
           {cashback.length > 0 && <Input name="orderRef" label="Ordernummer" hint="Behövs om cashbacken uteblir." />}
         </ActionForm>
       </section>
-      <p><Link href="/" className="text-brand underline">Tillbaka till planen</Link></p>
+      <p><Link href={`/forslag/${encodeURIComponent(slotId)}`} className="text-brand underline">Tillbaka till förslaget</Link></p>
     </div>
   );
 }

@@ -1,15 +1,13 @@
-import { redirect } from "next/navigation";
 import { addSaving, deleteSaving } from "@/app/actions";
 import { ActionForm, Input, Money, Select } from "@/components/form";
 import { Notice } from "@/components/ui";
 import { db } from "@/lib/db";
 import { kr, signedKr } from "@/lib/format";
-import { computePlan } from "@/lib/plan";
+import { pagePlan } from "@/lib/session";
 export const metadata = { title: "Jämför" };
 const NAMES = { el: "El", mobil: "Mobil", annat: "Annat" } as Record<string, string>;
 export default async function Compare() {
-  const r = await computePlan();
-  if (!r) redirect("/start");
+  const r = await pagePlan();
   const own = await db.ownSaving.findMany({ where: { householdId: r.household.id }, orderBy: { label: "asc" } });
   const yearly = (n: number) => Math.round((n * 12) / r.plan.horizonMonths);
   const rows = ["el", "mobil"].map((cat) => {

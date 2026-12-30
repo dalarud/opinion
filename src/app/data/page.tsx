@@ -1,45 +1,47 @@
-import { redirect } from "next/navigation";
 import { deleteOffer, importOffers, saveCashbackOffer, saveOffer, syncNow } from "@/app/actions";
 import { AutoRefresh } from "@/components/client";
 import { ActionForm, Check, Field, Input, Money, Select } from "@/components/form";
 import { Notice } from "@/components/ui";
 import { db } from "@/lib/db";
 import { age, gb, isoDate, kr, longDate, oreKwh } from "@/lib/format";
+import { pageHousehold } from "@/lib/session";
 import { syncRunning } from "@/lib/sync";
 import { SOURCES } from "@/sources";
 export const metadata = { title: "Data" };
 
 export default async function Data() {
-  if (!(await db.household.findFirst())) redirect("/start");
+  await pageHousehold();
   const [offers, cashback, runs, spot] = await Promise.all([
     db.offer.findMany({ where: { active: true }, orderBy: [{ provider: "asc" }, { name: "asc" }] }),
     db.cashbackOffer.findMany({ where: { active: true }, orderBy: { provider: "asc" } }),
     db.syncRun.findMany({ orderBy: { startedAt: "desc" }, take: 80 }),
     db.spotMonth.count(),
   ]);
+  const running = await syncRunning();
   const sources = [...SOURCES, { id: "spotpris", name: "Spotpriser (elprisetjustnu.se)", homepage: "https://www.elprisetjustnu.se/elpris-api", access: "Öppet API som får användas fritt.", checkedAt: "2026-12-30" }];
   const own = offers.filter((o) => o.sourceId === "egen");
   const ownCash = cashback.filter((o) => o.sourceId === "egen");
   return (
     <div className="space-y-6">
-      {syncRunning() && <><AutoRefresh /><p role="status">Hämtning pågår.</p></>}
+      {running && <><AutoRefresh /><p role="status">Hämtning pågår.</p></>}
       <h1>Priser och källor</h1>
-      <p>{offers.length} erbjudanden, {cashback.length} cashbackbelopp och {spot} månader med spotpriser. Allt hämtas automatiskt en gång per dygn när appen är igång.</p>
+      <p>{offers.length} erbjudanden, {cashback.length} cashbackbelopp och {spot} månader med spotpriser. Allt hämtas automatiskt varje dygn.</p>
       <ActionForm action={syncNow} submit="Hämta priser nu" pending="Hämtar, ungefär 20 sekunder …" />
+      <h2>Källor</h2>
       <section className="card divide-y divide-line py-1">
         {sources.map((s) => {
           const last = runs.find((r) => r.sourceId === s.id && r.finishedAt);
           const ok = runs.find((r) => r.sourceId === s.id && r.ok);
           return (
             <div key={s.id} className="py-3">
-              <h2 className="text-lg"><a href={s.homepage} target="_blank" rel="noopener noreferrer" className="text-brand underline">{s.name}</a></h2>
-              {!last ? <p>Inte hämtad ännu.</p> : last.ok ? <p>Hämtad {age(last.startedAt)}. {last.count} uppgifter. {last.message}</p> : <Notice tone="bad">Senaste hämtningen misslyckades: {last.message} {ok ? `Senast lyckad ${age(ok.startedAt)}.` : ""}</Notice>}
-              <p className="text-base text-soft">{s.access} Kontrollerat {s.checkedAt}.</p>
+              <p className="flex flex-wrap justify-between gap-x-4"><a href={s.homepage} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand underline">{s.name}</a><span className="text-soft">{!last ? "Inte hämtad ännu" : last.ok ? `${last.count} st, ${age(last.startedAt)}` : "Misslyckades"}</span></p>
+              {last && !last.ok && <Notice tone="bad">{last.message} {ok ? `Senast lyckad ${age(ok.startedAt)}.` : ""}</Notice>}
+              <details><summary>Om källan</summary><p className="text-base text-soft">{last?.ok && last.message} {s.access} Kontrollerat {s.checkedAt}.</p></details>
             </div>
           );
         })}
       </section>
-      <Notice>Telenor, Halebop, Fello, Tre och Vimla hämtas inte. Deras priser går inte att läsa säkert, eller så tillåter sidan inte det. Lägg in deras kampanjer själv nedan om de är intressanta.</Notice>
+      <p className="text-soft">Tre visar inte priser vi kan läsa säkert och Vimla tillåter inte läsning. Halebop avvecklas. Hittar du ett bra pris där kan du lägga in det nedan.</p>
       <details className="card"><summary>Lägg in ett erbjudande</summary>
         <div className="mt-4"><ActionForm action={saveOffer} submit="Spara erbjudandet">
           <Select name="category" label="Område" options={[["mobil", "Mobil"], ["el", "El"]]} />

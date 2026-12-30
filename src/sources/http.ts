@@ -39,7 +39,8 @@ async function rulesFor(origin: string): Promise<string[][]> {
   return parseRobots(await res.text());
 }
 
-export async function get(url: string): Promise<string> {
+/** Samma kontroll av robots.txt gäller både sidor och öppna prisunderlag. */
+export async function get(url: string, form?: Record<string, string>): Promise<string> {
   const u = new URL(url);
   if (!robots.has(u.origin)) {
     const p = rulesFor(u.origin);
@@ -49,7 +50,10 @@ export async function get(url: string): Promise<string> {
     setTimeout(() => robots.delete(u.origin), 3_600_000).unref?.();
   }
   if (!allowed(await robots.get(u.origin)!, u.pathname + u.search)) throw new Error(`robots.txt tillåter inte ${url}`);
-  const res = await fetch(url, { headers: { "user-agent": AGENT }, signal: AbortSignal.timeout(30_000) });
+  const res = await fetch(url, {
+    headers: { "user-agent": AGENT }, signal: AbortSignal.timeout(20_000),
+    ...(form ? { method: "POST", body: new URLSearchParams(form) } : {}),
+  });
   if (!res.ok) throw new Error(`${u.host} svarade ${res.status}`);
   return res.text();
 }

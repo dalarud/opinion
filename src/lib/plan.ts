@@ -103,7 +103,7 @@ export function buildInput(h: HouseholdData, market: Market, today: string): Bui
   const canon = (n: string) => names.get(providerKey(n)) ?? n;
 
   const spot = spotScenarios(market.spot, h.zone);
-  if (!spot && contracts.some((c) => c.category === "el")) missing.push("Spotpriser för ditt elområde saknas. Hämta priser under Data.");
+  if (!spot && contracts.some((c) => c.category === "el")) missing.push("Spotpriserna för ditt elområde är inte hämtade än.");
   const { permille, own } = approvalRate(h.claims);
   const odds = own ? `. Chansen bygger på dina ${own} avslutade ärenden och ett försiktigt utgångsläge` : ". Chansen är ett antagande tills du har egna utfall";
 
@@ -154,14 +154,15 @@ export function buildInput(h: HouseholdData, market: Market, today: string): Bui
     } };
   };
   const slots: Slot[] = contracts
+    .filter((c) => !c.locked)
     .filter((c) => c.category !== "el" || (spot && !unknown.includes(c)))
     .map((c) => ({
       id: c.slot, label: c.label, category: c.category as "el" | "mobil", current: { ...holdingOf(c, today), ...pending(c), provider: canon(c.provider) },
       minDataGb: c.dataGb, needsUnlimited: c.category === "mobil" && c.dataGb === null, allowedEnergy: allowed,
     }));
-  if (!contracts.length) missing.push("Lägg in minst ett avtal.");
+  if (!contracts.length) missing.push("Inga avtal är inlagda.");
   for (const cat of ["el", "mobil"] as const)
-    if (contracts.some((c) => c.category === cat) && !offers.some((o) => o.category === cat)) missing.push(`Det finns inga aktuella erbjudanden för ${cat}. Hämta priser under Data.`);
+    if (contracts.some((c) => c.category === cat && !c.locked) && !offers.some((o) => o.category === cat)) missing.push(`Det finns inga aktuella priser för ${cat} än.`);
 
   const card = (on: (c: Card) => boolean) => {
     const best = h.cards.filter(on).sort((a, b) => b.bonusBp - a.bonusBp)[0];

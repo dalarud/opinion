@@ -32,7 +32,7 @@ export function ContractFields({ category, values: v = {}, prefix = "", brief }:
         <>
           <Money {...p} name="feeOre" label="Ordinarie pris per månad" defaultValue={s("feeOre")} hint="Utan avbetalning på telefon." />
           <Check name="unlimited" label="Behöver obegränsad surf" checked={unlimited} onChange={(e) => setUnlimited(e.target.checked)} />
-          {!unlimited && <Input {...p} name="dataGb" suffix="GB per månad" label="Surf du behöver" inputMode="numeric" defaultValue={s("dataGb")} hint="Det du faktiskt använder, inte det du betalar för." />}
+          {!unlimited && <Input {...p} name="dataGb" suffix="GB per månad" label="Surf du behöver" inputMode="decimal" defaultValue={s("dataGb")} hint="Det du faktiskt använder, inte det du betalar för." />}
         </>
       )}
       <Input {...p} name="bindingUntil" type="date" label={type === "fixed" && category === "el" ? "Fast pris och bindning gäller till" : "Bundet till"} defaultValue={s("bindingUntil")} hint={type === "fixed" && category === "el" ? undefined : "Lämna tomt om avtalet inte har bindningstid."} />
@@ -55,6 +55,7 @@ export function ContractFields({ category, values: v = {}, prefix = "", brief }:
           <Money {...p} name="exitFeeOre" label="Fast belopp" defaultValue={s("exitFeeOre")} />
         </div>
       </details>
+      <Check name="locked" label="Jämför inte det här avtalet" hint="Till exempel för en barnklocka eller ett avtal du vill behålla." defaultChecked={!!v.locked} />
     </div>
   );
 }

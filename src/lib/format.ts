@@ -12,5 +12,15 @@ export function age(d: Date | string, now = today()): string {
   const days = Math.max(0, Math.round((Date.parse(now) - Date.parse(typeof d === "string" ? d : isoDate(d))) / 86_400_000));
   return days === 0 ? "i dag" : days === 1 ? "i går" : `för ${days} dagar sedan`;
 }
-export const gb = (n: number | null) => (n === null ? "Obegränsad surf" : `${n} GB`);
+export const gb = (n: number | null) => (n === null ? "Obegränsad surf" : `${n.toLocaleString("sv-SE")} GB`);
+export const shortDate = (iso: string, now = today()) =>
+  new Date(iso + "T12:00:00Z").toLocaleDateString("sv-SE", { day: "numeric", month: "long", ...(iso.slice(0, 4) === now.slice(0, 4) ? {} : { year: "numeric" }) });
 export const range = (o: Outcome) => `${kr(o.low)} och ${kr(o.high)}`;
+
+type Priced = { category: string; feeOre: number; energyType: string | null; energyMilli: number | null; campaignFeeOre: number | null; campaignUntil: Date | null };
+/** Vad avtalet kostar nu, i en mening. */
+export function priceLine(c: Priced, now = today()): string {
+  const deal = c.campaignFeeOre !== null && c.campaignUntil && isoDate(c.campaignUntil) > now;
+  const energy = c.category !== "el" || c.energyMilli === null ? "" : ` plus ${oreKwh(c.energyMilli).replace("/kWh", "")} per kWh`;
+  return deal ? `${kr(c.campaignFeeOre!)} per månad till ${shortDate(isoDate(c.campaignUntil!), now)}, sedan ${kr(c.feeOre)}` : `${kr(c.feeOre)} per månad${energy}`;
+}

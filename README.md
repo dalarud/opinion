@@ -1,20 +1,33 @@
 # Avtalsagenten
 
-En app för den egna ekonomin. Den hittar den kombination av el- och mobilavtal, kampanjer, cashback och kortbonus som ger mest över på 12 till 24 månader. Priserna är riktiga och hämtas en gång per dygn.
+En app för den egna ekonomin. Den hämtar dina el- och mobilavtal ur mejlen, jämför dem med marknaden varje dygn och visar vilken kombination av avtal, kampanjer, cashback och kortbonus som ger mest över på 12 till 24 månader. Priserna är riktiga.
 
-## Starta
+## Publicera på Netlify
+
+Appen körs med Netlifys egen databas. Migreringarna i `netlify/database/migrations` läggs på vid publicering, och `netlify/functions/sync.mts` hämtar priser varje timme om något är äldre än 20 timmar.
+
+1. Sätt miljövariabeln `APP_PASSWORD` till ett långt lösenord. Utan det svarar appen bara 503.
+2. Kör `npx netlify deploy --build --prod`.
+3. Logga in, svara på fyra frågor och följ sidan Hämta avtal.
+
+Byter du `APP_PASSWORD` måste du publicera igen. Då loggas alla enheter ut.
+
+## Kör på egen dator
 
 ```
 docker compose up
 ```
 
-Öppna http://localhost:3000. Fyll i dina avtal. Första hämtningen tar ungefär en halv minut.
+Öppna http://localhost:3000. Där behövs inget lösenord, eftersom bara den egna datorn når appen.
 
-Appen nås bara från den egna datorn. Vill du nå den från mobilen behövs en säker väg in, till exempel Tailscale med HTTPS. Sätt då också `APP_PASSWORD` i `.env`.
+## Så hämtas avtalen
 
-### Mejl när något händer
+- **Gmail:** sidan Hämta avtal skapar ett skript till Google Apps Script i ditt eget konto. Det läser bara mejl från el- och mobilbolag och Refunder, en gång om dagen, och lämnar in dem med en egen nyckel. Det mejlar dig när det finns ett bättre avtal eller något att göra.
+- **Fil eller text:** ladda upp en PDF eller klistra in ett mejl.
 
-Kopiera `.env.example` till `.env` och fyll i `SMTP_URL` och `MAIL_TO`. Du får mejl när en klart bättre plan hittas och när en frist närmar sig.
+Avtalen tolkas med fasta regler i `src/import/parse.ts`. Bara pris, datum och villkor sparas. Det som inte står i avtalet, till exempel elpåslaget, hämtas från bolagets egna priser och märks med det.
+
+Vill du hellre ha mejl från egen server fyller du i `SMTP_URL` och `MAIL_TO`.
 
 ## Källor
 
@@ -22,10 +35,10 @@ Kopiera `.env.example` till `.env` och fyll i `SMTP_URL` och `MAIL_TO`. Du får 
 |---|---|---|
 | Elpriskollen (Energimarknadsinspektionen) | Elavtal | Öppen tjänst utan dokumenterad licens. Kan ändras |
 | elprisetjustnu.se | Spotpriser | Öppet API, fritt att använda |
-| Hallon, Comviq, Tele2, Telia | Mobilabonnemang | Öppna prissidor, tillåtet i robots.txt |
+| Hallon, Comviq, Tele2, Telia, Telenor, Fello, Chilimobil | Mobilabonnemang | Öppna prissidor, tillåtet i robots.txt |
 | Refunder | Cashback | Öppna sidor, tillåtet i robots.txt |
 
-Telenor, Halebop, Fello, Tre och Vimla hämtas inte. Lägg in dem för hand eller med CSV på sidan Data.
+Tre visar inte priser som går att läsa säkert och Vimla tillåter inte läsning. Lägg in dem för hand eller med CSV på sidan Priser och källor.
 
 En ny källa läggs till genom att uppfylla `OfferSource` i `src/sources/types.ts` och skrivas in i `src/sources/index.ts`. Robots.txt kontrolleras vid varje hämtning.
 
@@ -33,7 +46,8 @@ En ny källa läggs till genom att uppfylla `OfferSource` i `src/sources/types.t
 
 - `src/engine`: ren uträkning utan databas, nät eller språkmodell.
 - `src/sources`: läser källorna.
-- `src/lib`: bygger underlag, plan, påminnelser, mejl och import.
+- `src/import`: läser avtal ur mejl och PDF, och skapar Gmail-skriptet.
+- `src/lib`: bygger underlag, plan, påminnelser, brev och inloggning.
 - `src/app`: sidorna.
 
 ## Utveckla och testa

@@ -46,7 +46,8 @@ export const contractSchema = z.object({
   exitFeeType: z.enum(["", "fixed", "remaining"]).optional().default(""),
   exitFeeOre: optKronor("Brytavgift"),
   unlimited: check,
-  dataGb: optWhole("Surf", 10_000),
+  locked: check,
+  dataGb: optNum("Surf", 10_000, 10).transform((n) => (n === null ? null : n / 10)),
 }).superRefine((c, ctx) => {
   const bad = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
   if (c.category === "mobil") {
@@ -84,7 +85,7 @@ export const offerSchema = z.object({
   quarantineMonths: optWhole("Karenstid", 120),
   validFrom: optDate,
   validUntil: optDate,
-  dataGb: optWhole("Surf", 10_000),
+  dataGb: optNum("Surf", 10_000, 10).transform((n) => (n === null ? null : n / 10)),
   startFeeOre: optKronor("Startavgift").transform((n) => n ?? 0),
   welcomeBonusOre: optKronor("Välkomstbonus").transform((n) => n ?? 0),
   welcomeMinMonths: optWhole("Månader för bonus", 60).transform((n) => n ?? 0),

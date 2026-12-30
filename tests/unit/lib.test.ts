@@ -13,7 +13,7 @@ const d = (s: string) => new Date(s + "T00:00:00Z");
 const contract = (o: Partial<Contract> = {}): Contract => ({
   id: "c1", householdId: "h", slot: "s1", label: "Min mobil", category: "mobil", provider: "Gammal", name: "", feeOre: 30000, campaignFeeOre: null, campaignUntil: null,
   newFeeOre: null, newFeeFrom: null, energyType: null, energyMilli: null, campaignMilli: null, fixedUntil: null, assigned: false, bindingUntil: null, noticeDays: 30,
-  exitFeeType: null, exitFeeOre: null, dataGb: 10, startDate: null, endDate: null, sourceText: "Din uppgift", sourceUrl: null, updatedAt: d(T), createdAt: d(T), ...o,
+  exitFeeType: null, exitFeeOre: null, dataGb: 10, locked: false, note: "", startDate: null, endDate: null, sourceText: "Din uppgift", sourceUrl: null, updatedAt: d(T), createdAt: d(T), ...o,
 } as Contract);
 const claim = (o: Partial<CashbackClaim> = {}): CashbackClaim => ({
   id: "k1", householdId: "h", contractId: null, site: "Refunder", provider: "Ny", amountOre: 50000, paidOre: null, orderedAt: d("2026-12-20"), orderRef: "", status: "FORVANTAD",
@@ -73,6 +73,10 @@ describe("underlag till motorn", () => {
     expect(run("REGISTRERAD")).toEqual({ ore: 40000, months: 3 });
     expect(run("GODKAND")).toBeUndefined();
   });
+  it("jämför inte låsta avtal", () => {
+    const b = buildInput(house({ contracts: [contract({ locked: true })] }), { offers: [offer()], cashback: [], spot: [] }, T);
+    expect([b.input.slots, b.missing]).toEqual([[], []]);
+  });
   it("räknar inte på el när påslaget eller spotpriset är okänt", () => {
     const b = buildInput(house({ contracts: [contract({ category: "el", energyType: "spot" })] }), { offers: [], cashback: [], spot: [] }, T);
     expect(b.input.slots).toEqual([]);
@@ -104,9 +108,14 @@ describe("påminnelser", () => {
     expect(ics).toContain("Åsas\\, mobil");
     expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(2);
   });
+  it("samlar godkänd cashback i en påminnelse", () => {
+    const r = reminders([], [claim({ status: "GODKAND" }), claim({ id: "k2", status: "GODKAND", provider: "Annan" })], null, T);
+    expect(r).toHaveLength(1);
+    expect(r[0].title).toMatch(/1\s000 kr/);
+  });
   it("mejlar bara när det finns något att säga", () => {
     expect(digest([], null)).toBeNull();
-    expect(digest([], { was: 100000, now: 200000 })!.text).toContain("bättre plan");
+    expect(digest([], { was: 100000, now: 200000, steps: ["Mobil: byt från A till B."] })).toMatchObject({ subject: expect.stringContaining("2"), text: expect.stringContaining("byt från A till B") });
   });
   it("skriver reklamation med alla uppgifter", () => {
     const m = claimMail(claim({ orderRef: "A-1" }));

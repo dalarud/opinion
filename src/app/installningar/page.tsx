@@ -1,13 +1,11 @@
-import { redirect } from "next/navigation";
 import { addCard, addHistory, deleteCard, deleteEverything, deleteHistory, saveSettings } from "@/app/actions";
 import { ActionForm, Check, Input, Money, Select } from "@/components/form";
 import { isoDate, longDate } from "@/lib/format";
-import { loadHousehold } from "@/lib/plan";
+import { pageHousehold } from "@/lib/session";
 export const metadata = { title: "Inställningar" };
 const k = (n: number) => String(n / 100).replace(".", ",");
 export default async function Settings() {
-  const h = await loadHousehold();
-  if (!h) redirect("/start");
+  const h = await pageHousehold();
   return (
     <div className="space-y-8">
       <h1>Inställningar</h1>
@@ -47,7 +45,7 @@ export default async function Settings() {
       </section>
       <section className="card space-y-4">
         <h2>Dina uppgifter</h2>
-        <p>Allt ligger i din egen databas. Ladda ner en kopia eller radera allt när du vill.</p>
+        <p>Ladda ner en kopia eller radera allt när du vill.</p>
         <p><a href="/api/export" className="btn-quiet">Ladda ner mina uppgifter</a></p>
         <ActionForm action={deleteEverything} submit="Radera allt" pending="Raderar …" quiet><Input name="confirm" label="Skriv RADERA för att ta bort allt" hint="Det går inte att ångra." /></ActionForm>
       </section>

@@ -4,6 +4,6 @@ if (!/test/.test(DATABASE_URL)) throw new Error("Testerna tömmer databasen. Nam
 process.env.DATABASE_URL = DATABASE_URL;
 export default defineConfig({
   testDir: "tests/e2e", workers: 1, timeout: 60_000, reporter: "list",
-  use: { ...devices["Pixel 7"], baseURL: "http://localhost:3100", locale: "sv-SE", timezoneId: "Europe/Stockholm" },
-  webServer: { command: "npx prisma migrate deploy && npx next dev -p 3100", url: "http://localhost:3100/manifest.webmanifest", reuseExistingServer: false, env: { DATABASE_URL, AUTO_SYNC: "off" } },
+  use: { actionTimeout: 10_000, ...devices["Pixel 7"], baseURL: "http://localhost:3100", locale: "sv-SE", timezoneId: "Europe/Stockholm" },
+  webServer: { command: "npx prisma migrate deploy && npx next dev -p 3100", url: "http://localhost:3100/manifest.webmanifest", reuseExistingServer: false, env: { DATABASE_URL, AUTO_SYNC: "off", APP_PASSWORD: "testlosenord", ALLOW_NO_PASSWORD: "" } },
 });
