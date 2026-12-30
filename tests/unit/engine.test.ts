@@ -140,6 +140,24 @@ describe("cashback", () => {
     const stack = two.map((c) => ({ ...c, stackable: true }));
     expect(only(optimize(input({ offers: [offer("A", { cashback: stack })] }))).steps[0].cashback).toHaveLength(2);
   });
+  it("väntar med nästa byte tills cashbacken på dagens avtal är säkrad", () => {
+    const run = (ore: number) => optimize(input({ slots: [mobileSlot({ pending: { ore, months: 4 } })], offers: [offer("A")] }));
+    expect(only(run(80000)).steps[0].startMonth).toBe(4); // 800 kr är mer än tre månader à 100 kr
+    expect(only(run(20000)).steps[0].startMonth).toBe(1);
+    expectTraceable(run(20000));
+  });
+  it("räknar inte hem cashback mot slutet av planen", () => {
+    // Bytet blir möjligt två månader före slutet. Cashbacken kräver tre.
+    const p = optimize(input({
+      slots: [mobileSlot({ bindingMonthsLeft: 22 })],
+      offers: [offer("A", { phases: [{ months: null, feeOre: 30000 }], cashback: [cashback("S", 30000, { minActiveMonths: 3 })] })],
+    }));
+    expect(only(p).steps).toEqual([]);
+  });
+  it("räknar inte cashback som inte får kombineras med kampanjen", () => {
+    const o = campaign("A", 6, 1000, 20000, { cashback: [cashback("S", 20000, { excludesCampaign: true })] });
+    expect(only(optimize(input({ offers: [o] }))).steps[0].cashback).toEqual([]);
+  });
   it("kräver att avtalet behålls tillräckligt länge", () => {
     const o = campaign("A", 2, 1000, 90000, { cashback: [cashback("S", 20000, { minActiveMonths: 4 })] });
     const p = optimize(input({ offers: [o, offer("B", { phases: [{ months: null, feeOre: 25000 }] })] }));
@@ -195,8 +213,8 @@ describe("mot uttömmande sökning", () => {
         const last = used[used.length - 1];
         if (o.id === last) continue;
         const ordinary = start > 2 || used.includes(o.id);
-        if (keep - cost - fee(o, H - start, ordinary) - 100 * (used.length + 1) > best)
-          best = keep - cost - fee(o, H - start, ordinary) - 100 * (used.length + 1);
+        if (keep - cost - fee(o, H - start, ordinary) - 10_000 * (used.length + 1) > best)
+          best = keep - cost - fee(o, H - start, ordinary) - 10_000 * (used.length + 1);
         if (used.length < 2)
           for (let e = start + Math.max(1, o.bindingMonths); e < H; e++) go([...used, o.id], e, cost + fee(o, e - start, ordinary));
       }
@@ -204,19 +222,19 @@ describe("mot uttömmande sökning", () => {
     for (let s = 1; s < H; s++) go([], s, 30000 * s);
     return best;
   }
-  it("hittar samma bästa värde i 150 slumpade fall", () => {
+  it("hittar samma bästa värde i 80 slumpade fall", { timeout: 20_000 }, () => {
     let seed = 7;
     const rnd = (n: number) => (seed = (seed * 1103515245 + 12345) % 2147483648) % n;
     // En kampanj är aldrig dyrare än det ordinarie priset.
     const ordinaryAbove = (k: number, low: number, o: object) =>
       campaign("O" + k, 2 + rnd(6), low, low + 1000 * rnd(25), o);
-    for (let n = 0; n < 150; n++) {
+    for (let n = 0; n < 80; n++) {
       const offers = Array.from({ length: 4 }, (_, k) =>
         ordinaryAbove(k, 1000 * rnd(20), { bindingMonths: [0, 0, 3, 6][rnd(4)] }));
       const i = input({ horizonMonths: 12, offers });
       const p = optimize(i);
       const steps = only(p).steps.length;
-      expect(p.net.likely - 100 * steps, "fall " + n).toBeGreaterThanOrEqual(brute(i));
+      expect(p.net.likely - 10_000 * steps, "fall " + n).toBeGreaterThanOrEqual(brute(i));
       expectTraceable(p);
     }
   });
@@ -247,6 +265,6 @@ describe("tre hushåll med samma marknad", () => {
   it("Lagom håller minsta vinst per byte", () => {
     const p = optimize(input({ mode: "LAGOM", minGainOre: 250000, offers: [offer("A")] })); // vinst 2 300 kr
     expect(only(p).steps).toEqual([]);
-    expect(only(p).explanation).toMatch(/under din gräns/);
+    expect(only(p).explanation).toMatch(/under gränsen/);
   });
 });

@@ -1,0 +1,73 @@
+<dl><dt>Mobilabonnemang</dt>
+                                            <dd class="shrink-0 font-cal-sans tracking-headline">225 kr</dd>
+                                        </div>
+                                                                            <div class="flex items-baseline justify-between gap-4 py-2 first:pt-0 last:pb-0">
+                                            <dt>Företagsabonnemang</dt>
+                                            <dd class="shrink-0 font-cal-sans tracking-headline">150 kr</dd>
+                                        </div>
+                                                                            <div class="flex items-baseline justify-between gap-4 py-2 first:pt-0 last:pb-0">
+                                            <dt>Bredband</dt>
+                                            <dd class="shrink-0 font-cal-sans tracking-headline">75 kr</dd>
+                                        </div>
+                                                                            <div class="flex items-baseline justify-between gap-4 py-2 first:pt-0 last:pb-0">
+                                            <dt>Företag Mobilt bredband</dt>
+                                            <dd class="shrink-0 font-cal-sans tracking-headline">50 kr</dd>
+                                        </div>
+                                                                    </dl>
+                            </div>
+                        
+                                                                                <dl class="flex flex-col gap-1 border-t border-refunder-gray-400/60 pt-4 dark:border-refunder-gray-700">
+                                <dt class="font-cal-sans tracking-headline">Godkännandetid</dt>
+
+                                <dd class="flex flex-col gap-1 text-pretty">
+                                                                            <span>Mellan 60-150 dagar</span>
+                                    
+                                                                            <span>Våra medlemmar brukar vanligtvis få sin cashback godkänd från denna butik inom 75 dagar.</span>
+                                                                    </dd>
+                            </dl>
+                                            </div>
+            </div>
+        </div>
+    </div>
+</div>
+            
+                            <div
+    x-data="{ open: false }"
+            x-on:accordion-opened.window="if ($event.detail.group === 'store-info' && $event.detail.el !== $root) open = false"
+        class="border-t border-refunder-gray-400/60 dark:border-refunder-gray-700"
+>
+    <button
+        type="button"
+        @click="open = ! open; if (open) $dispatch(&#039;accordion-opened&#039;, { group: &#039;store-info&#039;, el: $root })"
+        :aria-expanded="open"
+        class="flex w-full items-center justify-between gap-4 py-4 text-left"
+    >
+        <span class="translate-y-[2px] font-cal-sans tracking-headline text-refunder-dark dark:text-refunder-light text-2xl">Villkor</span>
+        
+    </button>
+
+    <div
+        style="grid-template-rows: 0fr"
+        x-bind:style="'grid-template-rows: ' + (open ? '1fr' : '0fr')"
+        x-bind:inert="!open"
+        class="grid transition-[grid-template-rows] duration-300 ease-out"
+    >
+                        <div class="min-h-0 overflow-x-visible overflow-y-clip">
+            <div class="pb-6 text-refunder-dark dark:text-refunder-light">
+                <div class="text-sm lg:text-base font-light [&_a]:underline">
+                        Gäller endast vid tecknande av mobilabonnemang och abonnemang för mobilt bredband. Erbjudandet om cashback är personligt och ges endast till nya kunder som tecknar ett abonnemang. Cashback ges enbart vid det tillfället som ett abonnemang tecknas. Abonnemanget måste vara aktivt i minst 4 månader för att erhålla cashback. MAX 1 köp per medlem.
+                    </div>
+            </div>
+        </div>
+    </div>
+</div>
+                    </div>
+    </div>
+    </div>
+    </section>
+
+    
+            <section class="mx-auto w-full max-w-site px-4 md:px-8">
+            <div class="flex flex-col gap-6">
+                <div class="flex flex-wrap items-end justify-between gap-4">
+    <h2  class="min-w-0 font-cal-sans tracking-headline text-refunder-dark dark:text-refunder-light text-sm md:text-base">Kampanjer från samma kategori<

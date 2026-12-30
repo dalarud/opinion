@@ -7,6 +7,8 @@ import type {
 export const OPEN_OFFER_DAYS = 45;
 /** Minsta tid från beställning till start. */
 export const LEAD_DAYS = 14;
+/** Maxa byter bara om bytet ger minst så här mycket (100 kr). */
+export const MAXA_MIN_GAIN = 10_000;
 const BEAM = 400;
 const CANDIDATES = 16;
 
@@ -18,7 +20,7 @@ type Contract = { offer: Offer; variant: Variant; eligibleNew: boolean } | { hol
 type Tenure = { contract: Contract; start: number; skipCashback?: boolean };
 type Path = Tenure[];
 type Closed = { likely: Vec; low: Vec; high: Vec };
-type Label = { path: Path; sum: Closed };
+type Label = { path: Path; sum: Closed; score?: number };
 
 const zero = (): Vec => [0, 0, 0];
 const add = (a: Vec, b: Vec): Vec => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -152,8 +154,9 @@ class SlotSolver {
         const held = node.path[node.path.length - 1];
         for (const month of this.leaveMonths(held)) {
           const closed = addClosed(node.closed, this.close(held, month));
+          const order = this.orderDate(held, month);
           for (const offer of offers) {
-            const contract = this.contractAt(offer, month, node.path);
+            const contract = this.contractAt(offer, order, node.path);
             if (!contract) continue;
             const path = [...node.path, { contract, start: month }];
             if (this.tooMany(path)) continue;
@@ -220,7 +223,7 @@ class SlotSolver {
     if (earliest === undefined) return [];
     const byCampaign = suitable
       .map((o) => {
-        const contract = this.contractAt(o, earliest, start);
+        const contract = this.contractAt(o, this.orderDate(start[0], earliest), start);
         if (!contract) return { o, p: -Infinity };
         return { o, p: this.potential([...start, { contract, start: earliest }], this.close(start[0], earliest)) };
       })
@@ -231,6 +234,19 @@ class SlotSolver {
 
   /** Månader då det är meningsfullt att lämna ett avtal. */
   private leaveMonths(t: Tenure): number[] {
+    const key = this.tenureKey(t);
+    let hit = this.leaveCache.get(key);
+    if (!hit) this.leaveCache.set(key, (hit = this.computeLeaveMonths(t)));
+    return hit;
+  }
+  private leaveCache = new Map<string, number[]>();
+
+  private tenureKey(t: Tenure): string {
+    const c = t.contract;
+    return (isOffer(c) ? c.offer.id + "|" + c.variant + "|" + c.eligibleNew : "nu") + "|" + t.start + (t.skipCashback ? "|utan" : "");
+  }
+
+  private computeLeaveMonths(t: Tenure): number[] {
     const c = t.contract;
     const H = this.input.horizonMonths;
     const notice = Math.ceil(Math.max(base(c).noticeDays, LEAD_DAYS) / 30);
@@ -250,6 +266,7 @@ class SlotSolver {
       const minimums = [c.offer.welcomeMinMonths, ...c.offer.cashback.map((x) => x.minActiveMonths)];
       for (const m of minimums) if (t.start + m > free) months.add(t.start + m);
     } else {
+      if (c.holding.pending && c.holding.pending.months > free) months.add(c.holding.pending.months);
       // När karenstiden löper ut kan en gammal kund bli ny kund igen.
       for (const h of this.input.history)
         for (const o of this.input.offers)
@@ -281,11 +298,10 @@ class SlotSolver {
     return ended.every((e) => quarantine !== null && addMonths(e, quarantine) <= order);
   }
 
-  private contractAt(offer: Offer, month: number, path: Path): Contract | null {
+  private contractAt(offer: Offer, order: string, path: Path): Contract | null {
     const held = path[path.length - 1];
     if (isOffer(held.contract) && held.contract.offer.id === offer.id) return null;
     const { input } = this;
-    const order = this.orderDate(held, month);
     if (offer.validFrom && order < offer.validFrom) return null;
     if (offer.validUntil && order > offer.validUntil) return null;
 
@@ -365,10 +381,13 @@ class SlotSolver {
     const c = t.contract;
     if (!isOffer(c) || t.skipCashback || c.offer.cashback.length === 0) return [];
     if (c.variant === "ordinarie" && !this.cashbackKnown(c.offer, t)) return [];
-    // Sista avtalet löper vidare efter planens slut.
-    const length = end >= this.input.horizonMonths ? Infinity : end - t.start;
+    // Kravet måste uppfyllas inom planen. Annars skulle bonusen räknas men inte kostnaden.
+    const length = end - t.start;
     const ok = c.offer.cashback.filter(
-      (x) => length >= x.minActiveMonths && (c.eligibleNew || !x.newCustomersOnly),
+      (x) =>
+        length >= x.minActiveMonths &&
+        (c.eligibleNew || !x.newCustomersOnly) &&
+        !(x.excludesCampaign && c.variant !== "ordinarie" && hasCampaign(c.offer)),
     );
     const value = (x: Cashback) => Math.round((x.amountOre * x.permille) / 1000);
     const single = [...ok].sort((a, b) => value(b) - value(a) || cmp(a.id, b.id)).slice(0, 1);
@@ -385,7 +404,7 @@ class SlotSolver {
     const c = t.contract;
     if (!isOffer(c) || !c.offer.welcomeBonusOre) return 0;
     if (c.variant === "ordinarie" && !c.eligibleNew) return 0;
-    const length = end >= this.input.horizonMonths ? Infinity : end - t.start;
+    const length = end - t.start;
     return length >= c.offer.welcomeMinMonths ? c.offer.welcomeBonusOre : 0;
   }
 
@@ -402,6 +421,12 @@ class SlotSolver {
       .reduce((a, b) => a + b, 0);
   }
 
+  /** Väntande cashback på dagens avtal som riskeras om man lämnar för tidigt. */
+  private pendingLoss(t: Tenure, end: number): number {
+    const p = isOffer(t.contract) ? undefined : t.contract.holding.pending;
+    return p && end < p.months && end < this.input.horizonMonths ? p.ore : 0;
+  }
+
   private timeCost(): number {
     return Math.round((this.input.hourlyRateOre * this.input.minutesPerSwitch) / 60);
   }
@@ -411,7 +436,7 @@ class SlotSolver {
   /** Kostnad (minus bonusar) för ett avtal från start till end. */
   private close(t: Tenure, end: number): Closed {
     const c = t.contract;
-    const key = [isOffer(c) ? c.offer.id + c.variant + c.eligibleNew : "nu", t.start, end, !!t.skipCashback].join("|");
+    const key = this.tenureKey(t) + "|" + end;
     const hit = this.cache.get(key);
     if (hit) return hit;
     const run = (k: Case): Vec => {
@@ -421,7 +446,7 @@ class SlotSolver {
           (a, g) => a + g.phase.feeOre * g.months.length + this.energyCost(g, s as 0 | 1 | 2), 0);
         return cost - this.bonus(cost);
       }) as Vec;
-      let extra = this.exitCost(t, end);
+      let extra = this.exitCost(t, end) + this.pendingLoss(t, end);
       if (isOffer(c)) {
         extra += c.offer.startFeeOre + this.timeCost();
         if (!(k === "low" && c.variant === "antagen kampanj")) extra -= this.welcome(t, end);
@@ -463,9 +488,13 @@ class SlotSolver {
 
   /** Värdet som planer rangordnas efter. Vår ersättning ingår aldrig. */
   score(l: Label): number {
+    return (l.score ??= this.computeScore(l));
+  }
+
+  private computeScore(l: Label): number {
     const net = this.net(l);
     const { mode, minGainOre } = this.input;
-    const hurdle = mode === "MAXA" ? 100 : Math.max(100, minGainOre);
+    const hurdle = mode === "MAXA" ? MAXA_MIN_GAIN : Math.max(100, minGainOre);
     return (mode === "TRYGG" ? net.low : net.likely) - hurdle * (l.path.length - 1);
   }
 
@@ -519,8 +548,9 @@ class SlotSolver {
     if (n.likely <= 0) return "Inget byte lönar sig just nu. Behåll avtalet.";
     if (this.input.mode === "TRYGG" && n.low < this.input.minGainOre)
       return `Bästa bytet ger troligen ${kr(n.likely)}, men vinsten är inte säker. I läget Trygg behåller vi avtalet.`;
-    if (this.input.mode !== "MAXA" && n.likely < this.input.minGainOre * (rejected.path.length - 1))
-      return `Bästa bytet ger troligen ${kr(n.likely)}. Det är under din gräns på ${kr(this.input.minGainOre)} per byte.`;
+    const limit = this.input.mode === "MAXA" ? MAXA_MIN_GAIN : this.input.minGainOre;
+    if (n.likely < limit * (rejected.path.length - 1))
+      return `Bästa bytet ger troligen ${kr(n.likely)}. Det är under gränsen på ${kr(limit)} per byte.`;
     return "Andra byten i hushållet ger mer. Du har nått högsta antalet byten per år för ditt läge.";
   }
 
@@ -581,6 +611,8 @@ class SlotSolver {
     const same = (n: number): Outcome => ({ low: n, likely: n, high: n });
     const exit = this.exitCost(t, end);
     if (exit) push(`${own.provider}, avgift för att lämna i förtid`, "Bindningstid kvar vid bytet", same(exit), own.source);
+    const lost = this.pendingLoss(t, end);
+    if (lost) push(`${own.provider}, väntande cashback går förlorad`, "Du lämnar innan den är godkänd", same(lost), own.source);
     if (isOffer(c)) {
       if (c.offer.startFeeOre) push(`${own.provider}, startavgift`, "Engångsavgift", same(c.offer.startFeeOre), own.source);
       const welcome = this.welcome(t, end);
@@ -614,13 +646,18 @@ class SlotSolver {
     if (t.start + o.bindingMonths > horizonMonths) risks.push("Bindningstiden är längre än planen. Kostnaden efter planens slut är inte medräknad.");
     if (o.newCustomersOnly && c.variant !== "ordinarie") risks.push("Kampanjen gäller bara nya kunder.");
     if (o.phases.some((p) => p.energy?.type === "spot")) risks.push("Elpriset är rörligt och kan bli högre eller lägre.");
-    if (this.cashbackFor(t, this.endOf(path, i)).length) risks.push("Cashbacken kan nekas. Lågt utfall räknar med noll.");
+    const cashback = this.cashbackFor(t, this.endOf(path, i)).map((x) => ({
+      id: x.id, site: x.site, amountOre: x.amountOre,
+      keepUntil: x.minActiveMonths ? addMonths(startDate, x.minActiveMonths) : null,
+    }));
+    if (cashback.length) risks.push("Cashbacken kan nekas. Lågt utfall räknar med noll.");
+    for (const x of cashback) if (x.keepUntil) risks.push(`Behåll avtalet till minst ${x.keepUntil} så att cashbacken hinner godkännas.`);
     return {
       slotId: this.slot.id, offerId: o.id, provider: o.provider, name: o.name,
       fromProvider: base(path[i - 1].contract).provider,
       orderDate, startDate, startMonth: t.start, variant: c.variant, preliminary,
       bindingUntil: o.bindingMonths ? addMonths(startDate, o.bindingMonths) : null,
-      cashback: this.cashbackFor(t, this.endOf(path, i)).map((x) => ({ id: x.id, site: x.site, amountOre: x.amountOre })),
+      cashback,
       risks,
     };
   }

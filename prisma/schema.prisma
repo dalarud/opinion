@@ -1,0 +1,208 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Alla belopp i öre, elpriser i milliöre per kWh, inkl. moms. Datum utan tid.
+
+model Household {
+  id               String    @id @default(cuid())
+  createdAt        DateTime  @default(now())
+  mode             String    @default("MAXA") // MAXA, LAGOM, TRYGG
+  minGainOre       Int       @default(50000)
+  horizonMonths    Int       @default(24)
+  hourlyRateOre    Int       @default(0)
+  minutesPerSwitch Int       @default(30)
+  maxBindingMonths Int       @default(12)
+  campaignsRecur   Boolean   @default(false)
+  avoidComplaints  Boolean   @default(true)
+  zone             String // SE1–SE4
+  annualKwh        Int
+  electricHeating  Boolean   @default(false)
+  allowSpot        Boolean   @default(true)
+  allowFixed       Boolean   @default(true)
+  cashbackSites    String[]
+  contracts        Contract[]
+  history          ProviderHistory[]
+  cards            Card[]
+  claims           CashbackClaim[]
+  ownSavings       OwnSaving[]
+  snapshots        PlanSnapshot[]
+}
+
+model Contract {
+  id                String    @id @default(cuid())
+  householdId       String
+  household         Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  /// Samma behov (t.ex. ett telefonnummer) behåller slot när avtalet byts.
+  slot              String
+  label             String
+  category          String // el, mobil
+  provider          String
+  name              String    @default("")
+  feeOre            Int
+  campaignFeeOre    Int?
+  campaignUntil     DateTime? @db.Date
+  newFeeOre         Int? // aviserad prishöjning
+  newFeeFrom        DateTime? @db.Date
+  energyType        String? // spot, fixed
+  energyMilli       Int? // påslag eller fast pris
+  campaignMilli     Int?
+  fixedUntil        DateTime? @db.Date
+  assigned          Boolean   @default(false) // anvisat avtal
+  bindingUntil      DateTime? @db.Date
+  noticeDays        Int       @default(30)
+  exitFeeType       String? // fixed, remaining
+  exitFeeOre        Int?
+  dataGb            Int? // surf man behöver; null = obegränsad
+  startDate         DateTime? @db.Date
+  endDate           DateTime? @db.Date
+  sourceText        String    @default("Din uppgift")
+  sourceUrl         String?
+  updatedAt         DateTime  @updatedAt
+  claims            CashbackClaim[]
+}
+
+model ProviderHistory {
+  id          String    @id @default(cuid())
+  householdId String
+  household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  provider    String
+  endedAt     DateTime  @db.Date
+}
+
+model Card {
+  id          String    @id @default(cuid())
+  householdId String
+  household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  name        String // bara kortets namn, aldrig nummer
+  bonusBp     Int // hundradels procent
+  onEl        Boolean   @default(true)
+  onMobil     Boolean   @default(true)
+}
+
+model Offer {
+  id               String    @id // källa:externt id
+  sourceId         String
+  category         String
+  provider         String
+  name             String
+  zones            String[] // tomt = hela landet
+  feeOre           Int
+  campaignFeeOre   Int?
+  campaignMonths   Int?
+  energyType       String?
+  energyMilli      Int?
+  campaignMilli    Int?
+  bindingMonths    Int       @default(0)
+  noticeDays       Int       @default(30)
+  newCustomersOnly Boolean   @default(false)
+  quarantineMonths Int?
+  validFrom        DateTime? @db.Date
+  validUntil       DateTime? @db.Date
+  campaignUntil    DateTime? @db.Date
+  startFeeOre      Int       @default(0)
+  exitFeeType      String?
+  exitFeeOre       Int?
+  welcomeBonusOre  Int       @default(0)
+  welcomeMinMonths Int       @default(0)
+  dataGb           Int?
+  complaints       Boolean   @default(false)
+  terms            String    @default("")
+  url              String
+  /// Får vi ersättning om du tecknar? Påverkar aldrig rangordningen.
+  commission       Boolean   @default(false)
+  fetchedAt        DateTime
+  active           Boolean   @default(true)
+
+  @@index([category, active])
+}
+
+model CashbackOffer {
+  id               String   @id
+  sourceId         String
+  site             String
+  provider         String
+  category         String
+  amountOre        Int
+  newCustomersOnly Boolean  @default(true)
+  minActiveMonths  Int      @default(0)
+  stackable        Boolean  @default(false)
+  oncePerMember    Boolean  @default(true)
+  excludesCampaign Boolean  @default(false)
+  approvalDays     Int?
+  claimDays        Int?
+  terms            String   @default("")
+  url              String
+  fetchedAt        DateTime
+  active           Boolean  @default(true)
+}
+
+model SpotMonth {
+  zone      String
+  month     String // ÅÅÅÅ-MM
+  avgMilli  Int // exkl. moms
+  days      Int
+  fetchedAt DateTime
+
+  @@id([zone, month])
+}
+
+model SyncRun {
+  id         String    @id @default(cuid())
+  sourceId   String
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  ok         Boolean   @default(false)
+  count      Int       @default(0)
+  message    String    @default("")
+
+  @@index([sourceId, startedAt])
+}
+
+model CashbackClaim {
+  id           String    @id @default(cuid())
+  householdId  String
+  household    Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  contractId   String?
+  contract     Contract? @relation(fields: [contractId], references: [id], onDelete: SetNull)
+  site         String
+  provider     String
+  amountOre    Int
+  paidOre      Int?
+  orderedAt    DateTime  @db.Date
+  orderRef     String    @default("")
+  status       String    @default("FORVANTAD") // FORVANTAD, REGISTRERAD, GODKAND, UTBETALD, UTEBLIVEN
+  claimDays    Int?
+  approvalDays Int?
+  keepUntil    DateTime? @db.Date // lämna inte avtalet före detta datum
+  claimedAt    DateTime? @db.Date
+  updatedAt    DateTime  @updatedAt
+}
+
+model OwnSaving {
+  id          String    @id @default(cuid())
+  householdId String
+  household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  label       String
+  category    String // el, mobil, annat
+  yearlyOre   Int
+}
+
+model PlanSnapshot {
+  id          String    @id @default(cuid())
+  householdId String
+  household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+  likelyOre   Int
+  steps       Json
+}
+
+model SentNotice {
+  key    String   @id
+  sentAt DateTime @default(now())
+}

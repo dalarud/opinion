@@ -36,6 +36,8 @@ export type Cashback = {
   /** Villkoren tillåter uttryckligen att den kombineras med andra. */
   stackable: boolean;
   oncePerMember: boolean;
+  /** Betalas inte ut ihop med butikens egna rabatter. */
+  excludesCampaign?: boolean;
   source: Source;
 };
 
@@ -75,6 +77,8 @@ export type Holding = {
   bindingMonthsLeft: number;
   noticeDays: number;
   exitFee: ExitFee | null;
+  /** Cashback som går förlorad om avtalet lämnas före månaden. */
+  pending?: { ore: number; months: number };
   source: Source;
 };
 
@@ -142,7 +146,7 @@ export type Step = {
   /** Byten längre fram bygger på dagens priser och måste kontrolleras då. */
   preliminary: boolean;
   bindingUntil: string | null;
-  cashback: { id: string; site: string; amountOre: number }[];
+  cashback: { id: string; site: string; amountOre: number; keepUntil: string | null }[];
   risks: string[];
 };
 
